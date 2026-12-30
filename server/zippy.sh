@@ -20,6 +20,8 @@ case "${1:-help}" in
   move|restore) # restore <folder>: put back a copy that was already made.  move: copy everything from Supabase and prove it is identical
     [ -f "$ENVF" ] || die "Run setup first."; dc up -d db auth; wait_logins
     export PG_RUN="docker compose --env-file $ENVF exec -T db"
+    # Since 30 December 2026 this server holds the real books, and the record of what was sent to Zoho. Copying Supabase over it would lose both.
+    if [ "$1" = move ] && [ "${2:-}" != --overwrite-the-real-books ]; then echo "Stopped. This is the real ZIPPY now, so the old data can't be copied over it. Nothing was changed."; exit 1; fi
     if [ "$1" = move ]; then B="$(cd .. && pwd)/data/move/$(date +%Y-%m-%d_%H%M%S)"; mkdir -p "$B"; bash move/backup.sh "$B"; else B="$(cd "${2:?Give the folder}" && pwd)"; [ -f "$B/SHA256SUMS" ] || die "That copy isn't complete."; fi
     if has_data; then echo "This server already has ZIPPY data. Going on replaces it with that copy."; read -rp "Type REPLACE to go on: " a; [ "$a" = REPLACE ] || die "Nothing was changed."
       dc up -d backup; dc exec -T backup bash /nightly.sh once || die "Could not back up what is here, so nothing was changed."; dc stop app rest >/dev/null
