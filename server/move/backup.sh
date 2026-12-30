@@ -2,10 +2,21 @@
 # Makes a full copy of ZIPPY from Supabase. Only reads; it never changes the live data.
 set -euo pipefail; umask 077
 source "$(dirname "$0")/lib.sh"
-if [ -z "${ZIPPY_DB_URL:-}" ]; then echo "In Supabase: Connect (top bar) > Session pooler. Copy the string and put your database password where it says [YOUR-PASSWORD]."; read -rsp "Supabase connection string (nothing shows as you paste): " ZIPPY_DB_URL; echo; fi
-if [ -z "${ZIPPY_URL:-}" ]; then read -rp "Supabase project URL [Enter for https://fkulyscyluzjqgcumyrn.supabase.co]: " ZIPPY_URL; ZIPPY_URL="${ZIPPY_URL:-https://fkulyscyluzjqgcumyrn.supabase.co}"; fi
-if [ -z "${ZIPPY_SERVICE_KEY:-}" ]; then echo "In Supabase: Project Settings > API Keys > service_role (or secret key)."; read -rsp "Supabase service key (nothing shows as you paste): " ZIPPY_SERVICE_KEY; echo; fi
-ZIPPY_URL="${ZIPPY_URL%/}"
+# ZIPPY's own Supabase project. The address isn't secret; the password and key are asked for and never saved.
+ZIPPY_URL="${ZIPPY_URL:-https://fkulyscyluzjqgcumyrn.supabase.co}"; ZIPPY_URL="${ZIPPY_URL%/}"
+DB_AT="${ZIPPY_DB_AT:-postgres.fkulyscyluzjqgcumyrn@aws-0-ap-south-1.pooler.supabase.com:5432/postgres}"
+ask(){ local v; read -rsp "$1 (nothing shows as you paste, then press Enter): " v || die "No answer."; echo >&2; printf '%s' "$v" | tr -d '[:space:]'; }
+while [ -z "${ZIPPY_DB_URL:-}" ]; do
+  P="$(ask "1 of 2. Supabase database password")"; [ -n "$P" ] || continue
+  E="$(printf '%s' "$P" | python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read(),safe=""))')"
+  U="postgresql://${DB_AT%%@*}:$E@${DB_AT#*@}"
+  if M="$(pg psql "$U" -X -qAtc 'select 1' </dev/null 2>&1)"; then ZIPPY_DB_URL="$U"; echo "Password works."; else echo "That didn't work: $(printf '%s' "$M" | tail -1 | cut -c1-160)"; fi
+done
+while [ -z "${ZIPPY_SERVICE_KEY:-}" ]; do
+  K="$(ask "2 of 2. Supabase secret key")"; [ -n "$K" ] || continue
+  C="$(printf 'apikey: %s\nAuthorization: Bearer %s\n' "$K" "$K" | curl -s -o /dev/null -w '%{http_code}' -H @- "$ZIPPY_URL/storage/v1/bucket/receipts" || true)"
+  if [ "$C" = 200 ]; then ZIPPY_SERVICE_KEY="$K"; echo "Key works."; else echo "That key didn't work (answer $C). Use the secret key, not the publishable one."; fi
+done
 OUT="${1:-$HOME/zippy-backups/$(date +%Y-%m-%d_%H%M%S)}"; mkdir -p "$OUT/photos"
 fingerprint "$ZIPPY_DB_URL" > "$OUT/fingerprint.txt"
 echo "Copying the database..."

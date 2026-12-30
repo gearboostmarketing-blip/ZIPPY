@@ -7,7 +7,7 @@ One address for phones and computers. `new-droplet.sh` builds the server, `zippy
    Under Advanced options > Add initialization scripts, paste all of `server/new-droplet.sh`.
 2. In the domain's DNS add an **A record**: name `zippy`, value = the droplet's IP address.
 3. Wait about five minutes, then `ssh jared@THE-IP` and `tail -1 /var/log/zippy-setup.log`. It should say ZIPPY SETUP FINISHED.
-4. `cd /opt/zippy && ./server/zippy.sh move`. It must say IDENTICAL. This only reads from Supabase. It can be repeated as a rehearsal.
+4. `cd /opt/zippy && ./server/zippy.sh move`. It asks for the Supabase database password and secret key. It must say IDENTICAL. This only reads from Supabase. It can be repeated as a rehearsal.
 5. Zoho: `./server/zippy.sh zoho`, and in the Zoho API console add the redirect address `https://ADDRESS/functions/v1/zoho/callback`.
 
 ## Switching for real
