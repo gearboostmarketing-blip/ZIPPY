@@ -2,9 +2,9 @@
 # Makes a full copy of ZIPPY from Supabase. Only reads; it never changes the live data.
 set -euo pipefail; umask 077
 source "$(dirname "$0")/lib.sh"
-if [ -z "${ZIPPY_DB_URL:-}" ]; then read -rsp "Supabase connection string (nothing shows as you paste): " ZIPPY_DB_URL; echo; fi
-if [ -z "${ZIPPY_URL:-}" ]; then read -rp "Supabase project URL (https://....supabase.co): " ZIPPY_URL; fi
-if [ -z "${ZIPPY_SERVICE_KEY:-}" ]; then read -rsp "Supabase service key (nothing shows as you paste): " ZIPPY_SERVICE_KEY; echo; fi
+if [ -z "${ZIPPY_DB_URL:-}" ]; then echo "In Supabase: Connect (top bar) > Session pooler. Copy the string and put your database password where it says [YOUR-PASSWORD]."; read -rsp "Supabase connection string (nothing shows as you paste): " ZIPPY_DB_URL; echo; fi
+if [ -z "${ZIPPY_URL:-}" ]; then read -rp "Supabase project URL [Enter for https://fkulyscyluzjqgcumyrn.supabase.co]: " ZIPPY_URL; ZIPPY_URL="${ZIPPY_URL:-https://fkulyscyluzjqgcumyrn.supabase.co}"; fi
+if [ -z "${ZIPPY_SERVICE_KEY:-}" ]; then echo "In Supabase: Project Settings > API Keys > service_role (or secret key)."; read -rsp "Supabase service key (nothing shows as you paste): " ZIPPY_SERVICE_KEY; echo; fi
 ZIPPY_URL="${ZIPPY_URL%/}"
 OUT="${1:-$HOME/zippy-backups/$(date +%Y-%m-%d_%H%M%S)}"; mkdir -p "$OUT/photos"
 fingerprint "$ZIPPY_DB_URL" > "$OUT/fingerprint.txt"

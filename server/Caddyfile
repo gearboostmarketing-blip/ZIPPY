@@ -1,0 +1,27 @@
+{$SITE} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "geolocation=(), microphone=()"
+		-Server
+	}
+	request_body {
+		max_size 16MB
+	}
+	# the login service's admin and settings pages are never needed from outside
+	@private path /auth/v1/admin/* /auth/v1/settings /auth/v1/health
+	handle @private {
+		respond 404
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy {$AUTH}
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy {$REST}
+	}
+	handle {
+		reverse_proxy {$APP}
+	}
+}

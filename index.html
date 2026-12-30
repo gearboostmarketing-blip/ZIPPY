@@ -165,10 +165,27 @@ table.data a{color:var(--accent);text-decoration:none}
 .update .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .update .notes{font-size:12.5px;color:var(--muted);white-space:pre-line;max-height:120px;overflow:auto;margin-top:6px}
 .reminder{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border-radius:8px;padding:12px 14px;margin-bottom:16px}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:#F6F5F8}#login[hidden],.app[hidden]{display:none}.login{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;display:grid;gap:14px}.login h1{margin:4px 0 0;font-size:26px;letter-spacing:-.03em}.login input,.login .btn{min-height:46px;font-size:16px}
+:root[data-theme="dark"] #login{background:var(--bg)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #login{background:var(--bg)}}
+.item{display:flex;justify-content:space-between;gap:14px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.item:last-child{border-bottom:0;padding-bottom:0}.item-main,.item-amt{display:flex;flex-direction:column;gap:2px;min-width:0}.item-amt{align-items:flex-end;white-space:nowrap}.item b{font-weight:600}
+.hm-top{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-bottom:16px}.hm-big{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1.15;margin-top:4px}.hm-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+#add-dlg{width:min(520px,96vw)}.add-body{padding:18px 20px;display:grid;gap:14px;max-height:68vh;overflow:auto}.add-body>*{min-width:0}.add-body .note{margin:0;padding:10px 12px;border-radius:6px;background:var(--warn-bg)}.add-amt{display:flex;gap:8px}.add-amt input{flex:1;min-width:0;font-size:24px!important;font-weight:700;min-height:52px}.add-amt select{width:92px;min-height:52px}.add-body input[type=text],.add-body input[type=date]{min-height:44px;font-size:16px;width:100%;min-width:0;box-sizing:border-box}
+.add-photo{position:relative;display:block;border:2px dashed var(--line-strong);border-radius:8px;cursor:pointer}.add-photo[hidden],.chk[hidden]{display:none}.add-photo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.add-photo:focus-within{outline:2px solid var(--focus)}#ax-photo-in{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;font-weight:600}#ax-photo-in svg{width:28px;height:28px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}#ax-photo-in img{max-height:180px;max-width:100%;border-radius:6px}.chk{display:flex;align-items:center;gap:10px;min-height:32px}.chk input{width:20px;height:20px;margin:0;accent-color:var(--accent)}.add-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.phonebar,.menu-back,#ent-phone{display:none}
+/* one look with Lavaflo: dark menu, violet only for what matters */
+.sidebar{background:#16131F;border-right:0;color:#fff;--ink:#fff;--muted:#C5C0D0;--faint:#9D97AB;--line:#2C263E;--line-strong:#3B3450;--hover:#231F30;--active:#2C263E;--panel:#231F30;--accent:#A387FF;--accent-soft:rgba(163,135,255,.16);--accent-ink:#16131F}.sidebar nav.tabs button,.sidebar .navbtn{color:#C5C0D0!important;opacity:1!important;min-height:36px;font-size:14px}.sidebar nav.tabs button[aria-selected="true"]{color:#fff!important;font-weight:600}.brand b{font-size:19px}
+main h2{font-size:28px;letter-spacing:-.035em;font-weight:800;line-height:1.15}
+@media (max-width:860px){
+  .hosted .app{display:block}.hosted main{padding:18px 14px 104px}.hosted .sidebar{position:fixed;left:0;top:0;bottom:0;width:270px;height:auto;z-index:60;transform:translateX(-100%);visibility:hidden}.hosted .sidebar.open{transform:none;visibility:visible}.hosted .sidebar nav.tabs button,.hosted .sidebar .navbtn{min-height:44px}
+  .hosted .menu-back:not([hidden]){display:block;position:fixed;inset:0;z-index:55;border:0;background:rgba(10,8,16,.5)}.hosted .phonebar:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#16131F;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .phonebar button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;border:0;border-radius:6px;background:none;color:#C5C0D0;font:500 12px var(--font)}.phonebar button[aria-current]{background:#2C263E;color:#fff}.phonebar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hosted .only-wide{display:none}.hosted .hm-top{grid-template-columns:minmax(0,1fr)}.hosted #ent-wide{display:none}.hosted #ent-phone{display:block}.hosted .toolbar{gap:8px}.hosted #ent-reimb,.hosted #ent-scope,.hosted #ent-xlsx,.hosted #ent-source{display:none}.hosted #ent-search{flex:1;width:auto!important;min-height:44px}.hosted .reminder{flex-wrap:wrap}.hosted .usd-cols,.hosted .grid2,.hosted .books-controls{grid-template-columns:minmax(0,1fr)!important}.hosted #bk-opening{grid-column:auto!important}.hosted .toast{bottom:88px}.hosted .hm-big{font-size:34px}
+  .hosted input,.hosted select,.hosted textarea{font-size:16px}.hosted main .btn:not(.small){min-height:44px}.hosted dialog{max-width:100vw}.hosted #add-dlg{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;border:0}.hosted #add-dlg form{display:flex;flex-direction:column;height:100%}.hosted .add-body{flex:1;max-height:none}.hosted .dh .btn{min-height:44px}
+}
 .reminder b{font-size:14px;font-weight:600}
 .filing{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:10px}
 .fstep{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:5px;background:var(--soft);color:var(--muted)}.fstep.on{background:var(--ok-bg);color:var(--in)}label.fstep{cursor:pointer}
-#tab-graphs{--c1:#7448f0;--c2:#c2701b}:root[data-theme="dark"] #tab-graphs{--c1:#8a68f5}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tab-graphs{--c1:#8a68f5}}
+#tab-graphs,#tab-home{--c1:#7448f0;--c2:#c2701b}:root[data-theme="dark"] :is(#tab-graphs,#tab-home){--c1:#8a68f5}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(#tab-graphs,#tab-home){--c1:#8a68f5}}
 .g-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}.g-tile{border:1px solid var(--line);border-radius:8px;padding:14px 16px}.g-tile span{color:var(--muted);font-size:13px}.g-tile b{display:block;font-size:24px;letter-spacing:-.02em;margin-top:2px}
 .g-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}.g-card{border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}.g-card.wide{grid-column:1/-1}.g-card h3{margin:0;font-size:15px}.g-card svg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
 .g-card svg text{font-size:12px;fill:var(--muted);font-family:var(--font)}.g-card svg text.v{fill:var(--ink);font-weight:600}.g-key{display:flex;gap:16px;margin-top:6px;font-size:13px;color:var(--muted)}.g-key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
@@ -361,15 +378,27 @@ table.tbl tr:last-child td{border-bottom:0}
 .report h2{font-size:12pt;margin:14px 0 6px}
 .report .sig{display:flex;gap:60px;margin-top:30px}
 .report .sig div{border-top:1px solid #000;width:220px;padding-top:4px;font-size:9.5pt}
+@media (max-width:860px){
+  .hosted .sidebar{display:flex;flex-direction:column;padding:12px 10px;overflow-y:auto}.hosted .sidebar nav.tabs{display:block;flex:1;padding:0;overflow:visible}.hosted .sidebar nav.tabs button{width:100%}.hosted .sidebar .sidebar__section:not([hidden]){display:block}.hosted .sidebar .sidebar__foot{display:block}.hosted .sidebar .sidebar__foot .navbtn{width:100%}
+  .hosted main{padding:18px 14px 104px}.hosted section>.row:first-child{flex-wrap:wrap;gap:12px;align-items:flex-start}.hosted section>.row:first-child>div:first-child{flex:1 1 100%}.hosted section>.row:first-child>.row{flex:1 1 100%;justify-content:flex-start}.hosted section>.row:first-child .sub{max-width:none}
+  .hosted .reminder{padding:12px 14px;gap:10px;margin-bottom:10px}.hosted .reminder>div{flex:1 1 calc(100% - 50px)!important}.hosted .reminder>.btn{flex:1}.hosted .seg{max-width:100%;overflow-x:auto}.hosted .seg button{white-space:nowrap}.hosted .web-only{display:none}
+  .hosted #reminder-slot .hint{font-size:13px}.hosted .toast{left:14px;right:14px;text-align:center}
+}
 </style>
 <style id="page-style"></style>
 </head>
 <body>
+<div id="login" hidden><form class="login" id="login-form"><span class="bolt" style="width:44px;height:44px;border-radius:11px"><svg style="width:28px;height:28px" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span>
+  <h1 id="lg-title">Sign in to ZIPPY</h1><p class="hint" id="lg-text" style="margin:0">Use the same email and password as before.</p>
+  <label class="f" id="lg-email-row">Email<input type="email" id="lg-email" autocomplete="username" required></label><label class="f" id="lg-pw-row">Password<input type="password" id="lg-pw" autocomplete="current-password" required></label>
+  <p class="dlg-err" id="lg-err" role="alert" hidden></p><button class="btn primary" id="lg-go">Sign in</button>
+  <p class="hint" style="margin:0">Joining for the first time? Open the invite link you were sent.</p></form></div>
 <div class="app">
 <aside class="sidebar">
   <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v2.7</span><span id="org-short"></span></div></div>
   <div class="sidebar__loc"><select id="loc-select" class="locsel" hidden aria-label="Location"></select></div>
   <nav class="tabs" role="tablist" aria-label="Main">
+    <button role="tab" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Today</button>
     <button role="tab" data-tab="import" aria-selected="true"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span>Import</button>
     <div class="sidebar__section">This month</div>
     <button role="tab" data-tab="entries"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>Log <span class="count" id="c-entries">0</span></button>
@@ -398,6 +427,9 @@ table.tbl tr:last-child td{border-bottom:0}
 </div>
 <div id="update-slot"></div>
 <div id="reminder-slot"></div>
+<!-- TODAY -->
+<section id="tab-home" hidden><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:16px"><div><h2 id="hm-title">Today</h2><p class="sub" style="margin:0" id="hm-date"></p></div><button class="btn primary only-wide" data-add>New expense</button></div><div id="hm-body"></div></section>
+
 <!-- IMPORT -->
 <section id="tab-import">
   <h2>Import the cash log</h2>
@@ -458,7 +490,7 @@ table.tbl tr:last-child td{border-bottom:0}
     <button class="btn" id="ent-xlsx">Export Excel</button>
     <button class="btn primary" id="ent-add">Add line</button>
   </div>
-  <div class="tablewrap"><table class="data" id="ent-table"></table></div>
+  <div class="tablewrap" id="ent-wide"><table class="data" id="ent-table"></table></div><div class="g-card" id="ent-phone"></div>
 </section>
 
 <!-- BOOKS -->
@@ -678,6 +710,17 @@ table.tbl tr:last-child td{border-bottom:0}
 </main>
 </div>
 
+<nav class="phonebar" id="phonebar" aria-label="Main, phone"></nav><button class="menu-back" id="menu-back" aria-label="Close menu" hidden></button>
+<dialog id="add-dlg"><form method="dialog" id="add-form"><div class="dh"><b id="add-title">New expense</b><button type="button" class="btn small" id="add-cancel">Cancel</button></div>
+  <div class="add-body"><p class="note" id="add-locked" hidden>This is already saved. Only an admin can change its numbers.</p>
+    <label class="f">Amount<span class="add-amt"><input type="text" inputmode="decimal" id="ax-amount" placeholder="0" autocomplete="off"><select id="ax-cur" aria-label="Currency"></select></span></label>
+    <label class="f">What was it for?<input type="text" id="ax-desc" placeholder="Water cooler repair" autocomplete="off"></label>
+    <label class="add-photo"><input type="file" accept="image/*" id="ax-photo"><span id="ax-photo-in"></span></label>
+    <label class="chk"><input type="checkbox" id="ax-noshop"> The shop gave no receipt</label>
+    <label class="chk"><input type="checkbox" id="ax-reimb"> Paid from my advance or my own money</label>
+    <div class="add-two"><label class="f">Shop<input type="text" id="ax-business" list="dl-business"></label><label class="f">Category<input type="text" id="ax-category" list="dl-category"></label><label class="f">Project<input type="text" id="ax-project" list="dl-project"></label><label class="f">Date<input type="date" id="ax-date"></label></div>
+    <label class="f">Note<input type="text" id="ax-note" placeholder="optional"></label></div>
+  <div class="df"><button type="button" class="btn danger" id="ax-del" hidden>Delete</button><div class="spacer"></div><button type="button" class="btn primary" id="ax-save">Save expense</button></div></form></dialog>
 <div id="print-root"></div>
 
 <dialog id="sheet-dlg" style="width:min(1000px,96vw)">
@@ -719,7 +762,7 @@ table.tbl tr:last-child td{border-bottom:0}
     <label class="f full">Filing steps, in order, separated by commas<input type="text" data-s="filing" placeholder="Original filed, Copy stored"><span class="hint" style="font-weight:400">Each receipt gets these to tick off. Logged and Photo tick themselves.</span></label>
     <div class="full hint">Reminders show at the top of ZIPPY for admins and bookkeepers until they’re done. An admin’s choices apply to every location.</div>
     <h3 class="full set-h">Updates</h3>
-    <div class="full row"><span id="upd-status" class="hint">ZIPPY v2.7</span><div class="spacer"></div><button class="btn small" id="upd-check">Check for updates</button></div>
+    <div class="full row"><span id="upd-status" class="hint">ZIPPY v3.0</span><div class="spacer"></div><button class="btn small" id="upd-check">Check for updates</button></div>
     <label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo" placeholder="filled in automatically, e.g. yourname/zip-receipt"></label>
 
     <h3 class="full set-h">Signatures</h3>
@@ -746,7 +789,7 @@ table.tbl tr:last-child td{border-bottom:0}
     <button class="btn" id="backup-load">Open backup file</button>
     <input type="file" id="backup-file" accept=".json" hidden>
     <div class="spacer"></div>
-    <span class="hint">ZIPPY v2.7</span>
+    <span class="hint">ZIPPY v3.0</span>
   </div>
 </dialog>
 
@@ -776,7 +819,7 @@ const DEFAULT_SETTINGS = {
   remMonth:"1", remCount:"5", remReport:"5", remFile:"5", filing:"Original filed, Copy stored"   // monthly count on the 1st, weekly count and report on Friday
 };
 
-const APP_VERSION = "2.7";
+const APP_VERSION = "3.0";
 const UPDATE_REPO = "__UPDATE_REPO__";   // filled in by the GitHub build, e.g. "you/zip-receipt"
 let S = { settings:{...DEFAULT_SETTINGS}, entries:[], sources:[], books:{}, counts:[], monthRates:{}, opening:null, viewMonth:"" };
 const ui = { tab:"import", entFilter:"all", entSearch:"", entSource:"", rcFilter:"all", rcGroup:"safe", month:"" };
@@ -1007,7 +1050,7 @@ function dataMonths(){
 function startMonth(){ return S.opening?.month || dataMonths()[0]; }
 function setMonth(m){ ui.month=m; S.viewMonth=m; save(); renderAll(); }
 function renderMonthBar(){
-  const bar=$("#monthbar"); bar.hidden=ui.tab==="import"||ui.tab==="people";
+  const bar=$("#monthbar"); bar.hidden=ui.tab==="import"||ui.tab==="people"||ui.tab==="home";
   const months=dataMonths(); if(!ui.month||!months.includes(ui.month)) ui.month=months.includes(S.viewMonth)?S.viewMonth:months[months.length-1];
   $("#m-select").innerHTML=months.slice().reverse().map(m=>`<option value="${m}"${m===ui.month?" selected":""}>${monthLabel(m)}</option>`).join("")+`<option value="__other">Other month…</option>`;
   $("#m-prev").disabled=months.indexOf(ui.month)<=0; $("#m-next").disabled=months.indexOf(ui.month)>=months.length-1;
@@ -1054,13 +1097,13 @@ function reminders(t){
   return out;
 }
 function renderReminder(){
-  const list=reminders(); $("#books-dot").hidden=!list.some(x=>x.kind==="count");
+  const list=HOSTED&&(ui.tab!=="home"||!canBook())?[]:reminders(); $("#books-dot").hidden=!reminders().some(x=>x.kind==="count");
   $("#reminder-slot").innerHTML=list.map(x=>`<div class="reminder"><span class="ico">${{count:"🔒",report:"📄",file:"🗂️"}[x.kind]}</span><div style="flex:1"><b>${x.title}</b><div class="hint">${esc(x.hint)}</div></div>${x.kind==="count"?`<button class="btn primary" data-remind="count">Record safe count</button>`:x.kind==="file"?`<button class="btn primary" data-remind="receipts">Open receipts</button><button class="btn" data-remind="later">Remind me next week</button>`:`<button class="btn" data-remind="report">Open reports</button><button class="btn primary" data-remind="done">Done</button>`}</div>`).join("");
 }
 
 /* ---------- render: tabs ---------- */
-function setTab(t){ ui.tab=t; $$("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t)); $$("main section").forEach(s=>s.hidden=s.id!=="tab-"+t); renderTab(); window.scrollTo(0,0); }
-function renderTab(){ renderMonthBar(); renderReminder(); ({import:renderImport,entries:renderEntries,books:renderBooks,receipts:renderReceipts,mine:renderMine,reports:renderReports,graphs:renderGraphs,people:renderPeople})[ui.tab](); }
+function setTab(t){ if(HOSTED&&!canBook()&&(role()==="viewer"?t==="import":t!=="home")) t="home"; ui.tab=t; menuOpen(false); $$("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t)); $$("main section").forEach(s=>s.hidden=s.id!=="tab-"+t); renderTab(); window.scrollTo(0,0); }
+function renderTab(){ renderMonthBar(); renderReminder(); ({home:renderHome,import:renderImport,entries:renderEntries,books:renderBooks,receipts:renderReceipts,mine:renderMine,reports:renderReports,graphs:renderGraphs,people:renderPeople})[ui.tab](); lockScreen(); if(HOSTED) renderPhoneBar(); }
 function renderCounts(){ $("#c-entries").textContent=S.entries.filter(e=>inMonth(e.date,ui.month)).length; $("#c-receipts").textContent=receiptEntries().length; $$("nav.tabs .count").forEach(c=>c.hidden=c.textContent==="0");
   const n=S.settings.orgName.match(/\(([^)]+)\)/); $("#org-short").textContent=n?n[1]:""; }
 function renderAll(){ renderCounts(); renderTab(); }
@@ -1249,7 +1292,10 @@ function openSettings(section){
 }
 
 
-/* ---------- HOH cloud (Supabase): logins, locations, sync ---------- */
+/* ---------- HOH cloud: logins, locations, sync ---------- */
+const HOSTED=!!window.ZIPPY_SERVER;   // opened from ZIPPY's own server: one address for phones and computers
+const role=()=>CL.on?S.cloud.me.role:"admin", canBook=()=>["admin","bookkeeper"].includes(role());
+const numbersLocked=e=>HOSTED&&role()==="bookkeeper"&&!!(S.cloud.synced||{})[e.id];   // bookkeepers add; only admins change what is saved
 const CL={ get on(){ return !!(S.cloud&&S.cloud.sess&&S.cloud.me&&S.cloud.org); } };
 const SHARED_SETTINGS=["orgName","orgEmail","receiptTitle","statement","verifier","signatures","useSignatures","phoneUrl","defaultCurrency","remMonth","remCount","remReport","remFile","filing","currencies"];
 function locName(id){ const l=(S.cloud?.locations||[]).find(x=>x.id===(id||S.cloud?.locId)); return l?l.name:""; }
@@ -1280,7 +1326,7 @@ async function ensureToken(){
   const c=S.cloud; if(!c||!c.sess) throw new Error("Please sign in.");
   if(c.sess.expires_at-Math.floor(Date.now()/1000)>90) return;
   try{ await authCall("token?grant_type=refresh_token",{refresh_token:c.sess.refresh_token}); save(); }
-  catch(e){ c.sess=null; save(); renderCloud(); throw new Error("Please sign in again."); }
+  catch(e){ if(/reach the HOH cloud/.test(e.message)) throw e; c.sess=null; save(); renderCloud(); if(HOSTED) showLogin(); throw new Error("Please sign in again."); }
 }
 async function sb(method,path,body,prefer){
   const c=S.cloud; await ensureToken();
@@ -1295,6 +1341,7 @@ function parseLink(text){
   try{ return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/"))))); }catch(e){ return null; }
 }
 function makeLink(obj){ const b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/=+$/,"").replace(/\+/g,"-").replace(/\//g,"_");
+  if(HOSTED) return location.origin+"/#join="+b64;
   const base=(S.settings.phoneUrl||"").trim().replace(/#.*$/,"")||"https://zipreceipt.app/"; return base+"#join="+b64; }
 function applyWho(w){
   const c=S.cloud;
@@ -1315,7 +1362,10 @@ function collectLocal(fresh){
     const r=c.recs[id]&&c.recs[id].location_id===loc?c.recs[id]:{id,org_id:c.org.id,location_id:loc};
     Object.assign(r,{kind,person_id:person||null,data,deleted:false}); c.recs[id]=r;
     if(c.synced[id]!==h) c.dirty[id]=1; };
-  S.entries.forEach(e=>{ const p=personOf(e); put(e.id,"entry",e,p&&p!=="me"?p:null); });
+  if(role()==="viewer") return;
+  if(!canBook()){ S.entries.filter(e=>e.type==="expense"&&personOf(e)===c.me.id).forEach(e=>put(e.id,"entry",e,c.me.id));   // staff send only their own expenses
+    Object.values(c.recs).forEach(r=>{ if(r.location_id===loc&&!r.deleted&&r.kind==="entry"&&r.person_id===c.me.id&&r.data.type==="expense"&&!seen.has(r.id)&&!fresh.has(r.id)){ r.deleted=true; c.dirty[r.id]=1; } }); return; }
+  S.entries.forEach(e=>{ const old=c.recs[e.id]&&c.recs[e.id].person_id, p="personId" in e?personOf(e):old||personOf(e); put(e.id,"entry",e,p&&p!=="me"?p:null); });   // older lines keep the owner they already have
   S.counts.forEach(x=>put(x.id,"count",x,null));
   put("meta:"+loc,"meta",{monthRates:S.monthRates||{},opening:S.opening||null,source:(S.books&&S.books.source)||""},null);
   Object.values(c.recs).forEach(r=>{ if(r.location_id===loc&&!r.deleted&&r.kind!=="meta"&&!seen.has(r.id)&&!fresh.has(r.id)){ r.deleted=true; c.dirty[r.id]=1; } });
@@ -1323,6 +1373,7 @@ function collectLocal(fresh){
 function loadLocation(loc){
   const c=S.cloud, recs=Object.values(c.recs||{}).filter(r=>r.location_id===loc&&!r.deleted);
   S.entries=recs.filter(r=>r.kind==="entry").map(r=>r.data); S.counts=recs.filter(r=>r.kind==="count").map(r=>r.data);
+  recs.forEach(r=>{ if(r.kind!=="meta"&&r.data.id!==r.id) r.data.id=r.id; });   // a line always goes by its record's own id
   S.entries.forEach((e,i)=>{ if(!e.flags) e.flags=[]; if(e.order==null) e.order=i; if(!e.id) e.id=uid();
     if(e.photoPath&&!e.noShopReceipt&&e.receipt&&!e.receiptSet) e.receipt=false; });   // the phone photo is the receipt
   const meta=c.recs&&c.recs["meta:"+loc]; S.monthRates=(meta&&meta.data.monthRates)||{}; S.opening=(meta&&meta.data.opening)||null; S.books={source:(meta&&meta.data.source)||""};
@@ -1332,12 +1383,20 @@ function withLocation(loc,fn){
   collectLocal(); const keep=S.cloud.locId;
   try{ loadLocation(loc); S.cloud.locId=loc; return fn(); } finally { S.cloud.locId=keep; loadLocation(keep); }
 }
+/* If the server refuses a changed number, keep everything else and put the saved number back. */
+async function pushOneByOne(batch){
+  const c=S.cloud; let undone="";
+  for(const x of batch){ try{ await sb("POST","/rest/v1/records?on_conflict=id",[x],"resolution=merge-duplicates,return=minimal"); c.synced[x.id]=JSON.stringify([x.kind,x.person_id||null,x.data]); }
+    catch(e){ if(!/Only an admin/.test(e.message)) throw e; undone=e.message; delete c.synced[x.id]; c.lastPull=null; } delete c.dirty[x.id]; }
+  if(undone) toast(undone+" The saved number was put back.",8000);
+}
 async function pushDirty(){
   const c=S.cloud, ids=Object.keys(c.dirty||{}); let n=0;
   for(let i=0;i<ids.length;i+=200){
     const batch=ids.slice(i,i+200).map(id=>c.recs[id]).filter(Boolean).map(r=>({id:r.id,org_id:r.org_id,location_id:r.location_id,kind:r.kind,person_id:r.person_id||null,data:r.data,deleted:!!r.deleted}));
     if(!batch.length) continue;
-    await sb("POST","/rest/v1/records?on_conflict=id",batch,"resolution=merge-duplicates,return=minimal");
+    try{ await sb("POST","/rest/v1/records?on_conflict=id",batch,"resolution=merge-duplicates,return=minimal"); }
+    catch(e){ if(!/Only an admin/.test(e.message)) throw e; await pushOneByOne(batch); continue; }
     batch.forEach(r=>{ c.synced[r.id]=JSON.stringify([r.kind,r.person_id||null,r.data]); delete c.dirty[r.id]; }); n+=batch.length;
   }
   ids.forEach(id=>{ if(!c.recs[id]) delete c.dirty[id]; });
@@ -1358,6 +1417,7 @@ function setSyncLabel(t,off){ const b=$("#cloud-btn"); if(!b) return; b.classLis
 async function syncNow(opts={}){
   if(!CL.on||syncBusy) return; syncBusy=true; setSyncLabel("Syncing…");
   try{
+    let photoErr=""; if(HOSTED) await sendPhotos().catch(e=>{ photoErr=e.message; });
     collectLocal(); await pushDirty();
     if(!applyWho(await rpc("whoami"))) return;
     if(S.cloud.me.role==="admin" && JSON.stringify(sharedSettings())!==S.cloud.pushedSettings && S.cloud.settingsTouched){
@@ -1370,7 +1430,7 @@ async function syncNow(opts={}){
     S.cloud.lastSync=new Date().toISOString(); writeNow();
     const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.activeElement.closest("dialog");
     if(changed||opts.render) { if(!typing||opts.render) renderAll(); }
-    renderCloudHeader(); setSyncLabel(`${locName()} · synced ${stamp()}`);
+    renderCloudHeader(); setSyncLabel(photoErr||`${locName()} · synced ${stamp()}`,!!photoErr);
   }catch(e){ setSyncLabel(`${locName()||"HOH"} · offline`,true); if(!opts.quiet) toast(e.message,7000); }
   finally{ syncBusy=false; }
 }
@@ -1392,6 +1452,7 @@ function renderCloud(){
       <div class="row"><button class="btn primary" id="cl-sync">Sync now</button><button class="btn" id="cl-signout">Sign out</button></div>
       ${me.role==="admin"?`<div class="hint">As an admin, the receipt wording, signatures, currency and phone app address you set here are shared with every location.</div>`:`<div class="hint">Receipt wording and signatures come from your organisation’s admins.</div>`}</div>`;
     return; }
+  if(HOSTED){ box.innerHTML=`<div class="hint">Signed out.</div>`; return; }
   const signin=c.url&&!c.sess;
   box.innerHTML=`<div class="cloudbox">
     <div class="hint">Use this to share HOH’s books between locations and phones with proper logins. Open the invite link your admin sent you, or (first time only, for the HOH admin) create the organisation.</div>
@@ -1406,13 +1467,13 @@ function renderCloud(){
       <div class="row"><button class="btn primary" id="cl-create-go">Create organisation</button><span class="hint">Uses the email and password above for your admin login.</span></div>
     </div>${signin?`<div class="hint">You were signed out. Enter your email and password and click <b>Sign in</b>.</div>`:""}</div>`;
 }
-async function cloudStart(link, mode){
-  const email=$("#cl-email").value.trim(), pw=$("#cl-pw").value;
-  if(!email||pw.length<6){ toast("Enter your email and a password of at least 6 characters."); return; }
+async function cloudStart(link, mode, who){
+  const email=who?who.email:$("#cl-email").value.trim(), pw=who?who.pw:$("#cl-pw").value;
+  const min=HOSTED?8:6; if(!email||!pw||(mode!=="signin"&&pw.length<min)){ const m=`Enter your email and a password of at least ${min} characters.`; if(who) throw new Error(m); toast(m); return; }
   S.cloud=S.cloud||{};
   if(mode==="create"){ const url=$("#cl-url").value.trim(), key=$("#cl-key").value.trim();
     if(!/^https?:\/\//.test(url)||key.length<20){ toast("Paste the Supabase project URL and anon key."); return; } Object.assign(S.cloud,{url,key}); }
-  else { const d=parseLink(link); if(d&&d.u&&d.k) Object.assign(S.cloud,{url:d.u,key:d.k}); else if(!S.cloud.url){ toast("Paste the link your admin sent you."); return; } S.cloud.pendingToken=d&&d.t; }
+  else { const d=parseLink(link); if(d&&d.u&&d.k) Object.assign(S.cloud,{url:d.u,key:d.k}); else if(HOSTED) Object.assign(S.cloud,{url:location.origin,key:"zippy"}); else if(!S.cloud.url){ toast("Paste the link your admin sent you."); return; } S.cloud.pendingToken=d&&d.t; }
   S.cloud.email=email; Object.assign(S.cloud,{recs:{},synced:{},dirty:{},lastPull:null});
   try{
     if(mode==="signin") await authCall("token?grant_type=password",{email,password:pw});
@@ -1425,14 +1486,27 @@ async function cloudStart(link, mode){
     if(!applyWho(await rpc("whoami"))) return;
     if(created) { S.cloud.settingsTouched=true; S.cloud.locId=created.location_id; }
     await pullAll(); loadLocation(S.cloud.locId);
-    const canBook=["admin","bookkeeper"].includes(S.cloud.me.role);
-    if(canBook&&local.entries.length&&!S.entries.length&&confirm(`Upload the ${local.entries.length} line(s) and ${local.counts.length} safe count(s) already on this computer to ${locName()}?`)){
+    if(canBook()&&local.entries.length&&!S.entries.length&&confirm(`Upload the ${local.entries.length} line(s) and ${local.counts.length} safe count(s) already on this computer to ${locName()}?`)){
       local.entries.forEach(e=>{ const p=personOf(e); if(p==="me") e.personId=S.cloud.me.id; else if("personId" in e && e.personId==="me") e.personId=S.cloud.me.id; });
       Object.assign(S,{entries:local.entries,counts:local.counts,monthRates:local.monthRates||{},opening:local.opening,books:local.books||{}});
     }
     save(); await syncNow({render:true}); $("#settings").close(); renderCloudHeader();
+    if(HOSTED){ showLogin(); setTab("home"); }
     toast(`Signed in to ${S.cloud.org.name} · ${locName()}.`,5000);
-  }catch(e){ toast(e.message,8000); }
+  }catch(e){ if(who) throw e; toast(e.message,8000); }
+}
+const PHOTO_DB={ open(){ return this.p||(this.p=new Promise((ok,no)=>{ const q=indexedDB.open("zippy-photos",1); q.onupgradeneeded=()=>q.result.createObjectStore("photos"); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); })); },
+  async run(mode,fn){ const db=await this.open(); return new Promise((ok,no)=>{ const t=db.transaction("photos",mode), q=fn(t.objectStore("photos")); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); t.onabort=()=>no(t.error); }); },
+  put(id,b){ return this.run("readwrite",s=>s.put(b,id)); }, get(id){ return this.run("readonly",s=>s.get(id)); }, del(id){ return this.run("readwrite",s=>s.delete(id)); }, keys(){ return this.run("readonly",s=>s.getAllKeys()); }, clear(){ return this.run("readwrite",s=>s.clear()); } };
+async function shrinkPhoto(file){ const url=URL.createObjectURL(file); try{ const im=new Image(); im.src=url; await im.decode(); const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("That photo couldn’t be read.")),"image/jpeg",.82)); } finally{ URL.revokeObjectURL(url); } }
+async function sendPhotos(){   // before the lines, so a line never points at a photo that isn't there
+  const c=S.cloud, keys=await PHOTO_DB.keys().catch(()=>[]);
+  for(const id of keys){ const rec=c.recs&&c.recs[id], e=S.entries.find(x=>x.id===id)||(rec&&rec.data), loc=S.entries.some(x=>x.id===id)?c.locId:rec&&rec.location_id; if(!e||(rec&&rec.deleted)){ if(rec&&rec.deleted) await PHOTO_DB.del(id); continue; }
+    const blob=await PHOTO_DB.get(id); if(!blob) continue; await ensureToken(); const path=`${c.org.id}/${loc}/${c.me.id}/${id.replace(/[^A-Za-z0-9_-]/g,"")}-${Date.now().toString(36)}.jpg`;
+    const q=await fetch(c.url+"/storage/v1/object/receipts/"+path,{method:"POST",headers:{apikey:c.key,Authorization:"Bearer "+c.sess.access_token,"Content-Type":"image/jpeg"},body:blob});
+    if(!q.ok) throw new Error(q.status===403?"You can’t add a photo to this line.":"The photo couldn’t be sent yet.");
+    e.photoPath=path; delete e.photoWaiting; e.receipt=false; if(rec&&rec.data===e) c.dirty[id]=1; save(); await PHOTO_DB.del(id); }
 }
 async function photoURL(path){
   const d=await sb("POST","/storage/v1/object/sign/receipts/"+path.split("/").map(encodeURIComponent).join("/"),{expiresIn:3600});
@@ -1490,7 +1564,7 @@ async function savePerson(){
 function showLink(name,role,token){
   const link=makeLink({u:S.cloud.url,k:S.cloud.key,t:token,o:S.cloud.org.name,r:role});
   $("#link-title").textContent=`Invite link for ${name}`; $("#link-text").value=link;
-  $("#link-intro").innerHTML=role==="staff"?`Send this to <b>${esc(name)}</b> privately, for example on WhatsApp. They open it on their phone and they’re in, no password needed.`:`Send this to <b>${esc(name)}</b> privately. They open ZIPPY, go to <b>Settings → HOH cloud</b>, paste the link, choose a password and click <b>Join with invite</b>. It also works on their phone.`;
+  $("#link-intro").innerHTML=role==="staff"?`Send this to <b>${esc(name)}</b> privately, for example on WhatsApp. They open it on their phone and they’re in, no password needed.`:`Send this to <b>${esc(name)}</b> privately. ${HOSTED?"They open it, choose a password, and they’re in. It works on their phone and computer.":"They open ZIPPY, go to <b>Settings → HOH cloud</b>, paste the link, choose a password and click <b>Join with invite</b>. It also works on their phone."}`;
   $("#link-how").textContent=(S.settings.phoneUrl?"":"Tip: set the phone app address in Settings so links open the phone app directly. ")+"The link keeps working for 24 hours after it’s first opened (so they can open it again from the Home Screen app), and expires after 30 days if unused. If they lose their phone, make a new device link.";
   $("#link-dlg").showModal(); $("#link-text").select();
 }
@@ -1832,6 +1906,7 @@ function renderEntries(){
     if(q && !(e.desc+" "+e.text+" "+e.who).toLowerCase().includes(q)) return false;
     return true; });
   const t=$("#ent-table");
+  $("#ent-phone").innerHTML=`<p class="hint" style="margin:0">Nothing here yet.</p>`;
   if(!S.entries.length){ t.innerHTML=`<tr><td class="empty">No lines yet. Import a chat export first.</td></tr>`; return; }
   if(!list.length){ t.innerHTML=`<tr><td class="empty">${S.entries.some(e=>inMonth(e.date,ui.month))?"Nothing matches this filter.":"Nothing logged in "+monthLabel(ui.month)+" yet."}</td></tr>`; return; }
   let html=`<thead><tr><th>Date</th><th>Who</th><th>Description</th><th>Type</th><th>Cur.</th><th class="num">Amount</th><th title="Make a receipt">Receipt</th><th title="Reimbursable expenses come out of your advance, not the safe. Tick “Mine” on your own advances.">Personal</th><th></th></tr></thead><tbody>`;
@@ -1852,6 +1927,7 @@ function renderEntries(){
     </tr>`;
   });
   t.innerHTML=html+"</tbody>";
+  $("#ent-phone").innerHTML=[...list].reverse().map(lineItem).join(""); lockScreen();
 }
 function entryChanged(e,k,el){
   if(k==="amount") e.amount=num(el.value)??0;
@@ -2222,6 +2298,71 @@ function mineXlsx(pid){
       return [e.date,e.desc,lineKind(e),e.currency,{v:Math.abs(e.amount),s:dec(e.currency)?3:2},$v(g?v:-v),$v(p.runUSD(l.run))]; }))}]);
 }
 
+/* ---------- today ---------- */
+const waiting=()=>CL.on?S.entries.filter(e=>e.photoWaiting||!(S.cloud.synced||{})[e.id]||(S.cloud.dirty||{})[e.id]).length:0;
+function lineItem(e){ const k=kindOf(e), In=TYPES[e.type].dir>0, w=CL.on&&(e.photoWaiting||!(S.cloud.synced||{})[e.id]);
+  return `<button class="item" data-open="${esc(e.id)}"><span class="item-main"><b>${esc(e.desc||TYPES[k].label)}</b><span class="hint">${esc([e.who,niceDate(e.date),k==="expense"?"":TYPES[k].label].filter(Boolean).join(" · "))}</span></span><span class="item-amt"><b class="${In?"in":""}">${In?"+":""}${fmtM(Math.abs(e.amount),e.currency)}</b>${w?`<span class="chip">Waiting to send</span>`:e.photoPath||e.photo?`<span class="hint">Photo ✓</span>`:""}</span></button>`; }
+function renderHome(){
+  $("#hm-date").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const m=thisMonth(), box=$("#hm-body"), latest=[...S.entries].filter(e=>e.type!=="skip"&&e.type!=="count").sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")||b.order-a.order), n=waiting();
+  const wait=n?`<div class="reminder"><span class="ico">📤</span><div style="flex:1"><b>${n} line${n===1?"":"s"} waiting to send</b><div class="hint">Saved on this device. They send by themselves when there’s a connection.</div></div><button class="btn" data-sync>Send now</button></div>`:"";
+  if(!canBook()){ const p=CL.on?personMonth(m,S.cloud.me.id):null; $("#hm-title").textContent=CL.on?"Hi "+S.cloud.me.name.split(" ")[0]:"Today";
+    box.innerHTML=wait+(role()==="viewer"?"":`<div class="g-card" style="margin-bottom:16px"><h3>Your advance</h3><div class="hm-big">${p&&!p.needRate?(Math.abs(p.end)<.01?"All square":p.end>0?usd(p.end)+" left":"HOH owes you "+usd(-p.end)):"–"}</div><div class="hint">${p&&p.needRate?"This month’s exchange rate isn’t set yet.":p?`This month: received ${usd(p.adv)}, spent ${usd(p.spent)}`:""}</div></div>`)
+      +`<div class="g-card"><h3>${role()==="viewer"?"Latest":"Your expenses"}</h3>${latest.slice(0,30).map(lineItem).join("")||`<p class="hint">Nothing yet.</p>`}</div>`; return; }
+  $("#hm-title").textContent="Today"; const u=monthBooks(m), g=u.before||u.needRate?null:graphData(m,3), rc=S.entries.filter(e=>inMonth(e.date,m)&&(e.receipt||photoRc(e))&&e.type!=="skip"&&!getRc(e).reviewed).length;
+  box.innerHTML=wait+`<div class="hm-top"><section class="g-card"><h3>Should be in the safe</h3>${g&&g.days.length?`<div class="hm-big">${usd(u.carried)}</div><div class="hint">${u.last?"Last counted "+esc(niceDate(u.last.c.date)):"Not counted yet this month"}</div>${gLine(g.days)}`:`<p class="hint">Set ${monthLabel(m)}’s exchange rate on the Books tab to see this.</p>`}</section>
+    <section class="g-card"><h3>This month</h3>${[["Money in",g?usd(u.in):"–"],["Money out",g?usd(u.totalOut):"–"],["Receipts to review",String(rc)],["Receipts to file",String(S.entries.filter(e=>inMonth(e.date,m)&&needsFiling(e)).length)]].map(([a,b])=>`<div class="hm-row"><span>${a}</span><b>${b}</b></div>`).join("")}<div class="row" style="margin-top:14px"><button class="btn" data-go="receipts">Receipts</button><button class="btn" data-count-now>Count the safe</button></div></section></div>
+    <section class="g-card"><div class="row" style="justify-content:space-between"><h3>Latest</h3><button class="btn small" data-go="entries">Whole log</button></div>${latest.slice(0,8).map(lineItem).join("")||`<p class="hint">Nothing yet.</p>`}</section>`;
+}
+/* ---------- the expense sheet: same on a phone and a computer ---------- */
+let ax={e:null,blob:null};
+function photoSlotUI(){ const has=ax.blob||(ax.e&&(ax.e.photoPath||ax.e.photoWaiting)); $("#ax-photo-in").innerHTML=ax.url?`<img src="${ax.url}" alt="Receipt photo"><span>Tap to change</span>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/></svg><span>${has?"Photo saved. Tap to change":"Take a photo of the receipt"}</span>`; }
+async function openAdd(e){
+  if(CL.on&&role()==="viewer"){ toast("You can look, but not add or change lines."); return; }
+  if(ax.url) URL.revokeObjectURL(ax.url); ax={e:e||null,blob:null,url:null}; const rc=e?getRc(e):null, lock=!!e&&numbersLocked(e), mine=!canBook();
+  $("#add-title").textContent=e?TYPES[kindOf(e)].label:"New expense"; $("#add-locked").hidden=!lock; $("#ax-cur").innerHTML=curOptions(e?e.currency:S.settings.defaultCurrency);
+  $("#ax-amount").value=e?fmtN(Math.abs(e.amount),e.currency):""; $("#ax-desc").value=e?e.desc:""; $("#ax-reimb").checked=e?!!e.reimb:mine; $("#ax-noshop").checked=!!(e&&e.noShopReceipt); $("#ax-date").value=e?e.date:today();
+  ["business","category","project"].forEach(k=>$("#ax-"+k).value=rc?rc[k]||"":k==="project"?S.settings.defaultProject||"":""); $("#ax-note").value=rc&&rc.note||"";
+  ["amount","cur","reimb","date"].forEach(k=>$("#ax-"+k).disabled=lock); const other=!!e&&e.type!=="expense"; ["reimb","noshop"].forEach(k=>$("#ax-"+k).closest("label").hidden=other); $(".add-photo").hidden=other; $("#ax-del").hidden=!e||lock;
+  if(typeof datalists==="function") datalists(); photoSlotUI(); $("#add-dlg").showModal(); if(!e&&innerWidth>860) $("#ax-amount").focus();
+  if(e&&e.photoWaiting){ const b=await PHOTO_DB.get(e.id).catch(()=>null); if(b&&ax.e===e){ ax.url=URL.createObjectURL(b); photoSlotUI(); } }
+  else if(e&&e.photoPath&&CL.on){ try{ const d=await photoDataURL(e.photoPath); if(ax.e===e&&!ax.blob){ ax.url=d; photoSlotUI(); } }catch(x){} }
+}
+async function saveAdd(){
+  const amt=num($("#ax-amount").value), desc=$("#ax-desc").value.trim(), old=ax.e, date=$("#ax-date").value||today(), cur=$("#ax-cur").value;
+  if(!amt||amt<=0){ toast("Enter the amount."); $("#ax-amount").focus(); return; } if(!desc){ toast("Say what it was for."); $("#ax-desc").focus(); return; }
+  const me=CL.on?S.cloud.me.name:(S.settings.me||S.settings.payer||""), pid=CL.on?S.cloud.me.id:"me", e=old||makeEntry({id:crypto.randomUUID?crypto.randomUUID():uid(),source:HOSTED?"ZIPPY":"Added by hand",time:new Date().toTimeString().slice(0,5),who:me,order:S.entries.length,personId:pid});
+  const reimb=$("#ax-reimb").checked, had=!!(e.photoPath||e.photoWaiting); if(!old) e.key="app:"+e.id;
+  if(!old&&!ax.blob&&!$("#ax-noshop").checked&&!confirm("There’s no photo of the receipt. Save anyway?")) return;
+  if(!(old&&numbersLocked(old))){ e.amount=amt; e.currency=cur; e.date=date; if(e.type==="expense"){ e.reimb=reimb; if(!old||(reimb&&!personOf(e))) e.personId=pid; } }
+  e.desc=desc; e.flags=[]; if(!old) e.text=desc; e.noShopReceipt=$("#ax-noshop").checked; const rc=getRc(e); ["business","category","project","note"].forEach(k=>rc[k]=$("#ax-"+k).value.trim());
+  if(!rc.reviewed&&rc.items.length===1){ rc.items[0].d=desc; rc.items[0].t=e.amount; } if(!rc.reviewed) rc.date=e.date; if(!old) rc.payer=me;
+  if(ax.blob){ try{ await PHOTO_DB.put(e.id,ax.blob); e.photoWaiting=true; e.receipt=false; }catch(x){ toast("This device couldn’t keep the photo. Free up some space and try again.",7000); return; } } else if(!old) e.receipt=true;
+  if(!old) S.entries.push(e); await writeNow(); $("#add-dlg").close(); save(); if(ui.tab==="home"||ui.tab==="entries") renderAll(); toast(old?"Saved.":"Expense saved."); if(CL.on) syncNow({quiet:true,render:ui.tab==="home"});
+}
+/* ---------- signing in at ZIPPY's own address ---------- */
+let joinLink=null;
+function showLogin(){ if(!HOSTED) return; const on=CL.on&&!joinLink; $("#login").hidden=on; $(".app").hidden=!on; $("#phonebar").hidden=!on; if(on){ applyRole(); return; }
+  const d=joinLink&&parseLink(joinLink), staff=d&&(!d.r||d.r==="staff"); $("#lg-title").textContent=d?`Join ${d.o||"ZIPPY"}`:"Sign in to ZIPPY"; $("#lg-text").textContent=staff?"Tap Join and you’re in. No password needed.":d?"Choose a password you’ll use on your phone and computer. If you already have a ZIPPY login, use that.":"Use the same email and password as before.";
+  ["email","pw"].forEach(k=>{ $("#lg-"+k+"-row").hidden=!!staff; $("#lg-"+k).required=!staff; }); $("#lg-pw").autocomplete=d?"new-password":"current-password"; $("#lg-go").textContent=d?"Join":"Sign in"; if(!$("#lg-email").value) $("#lg-email").value=(S.cloud&&S.cloud.email)||""; }
+async function doLogin(ev){ ev.preventDefault(); const b=$("#lg-go"), er=$("#lg-err"), d=joinLink&&parseLink(joinLink), staff=d&&(!d.r||d.r==="staff"), t=b.textContent; er.hidden=true; b.disabled=true; b.textContent="One moment…";
+  try{ const mine=location.origin; if(d&&d.u&&d.u.replace(/\/$/,"")!==mine) throw new Error("This invite is for the old ZIPPY. Ask for a new one.");
+    if(staff){ S.cloud={url:mine,key:"zippy",recs:{},synced:{},dirty:{},lastPull:null}; await authCall("signup",{}); await rpc("accept_invite",{tok:d.t}); if(!applyWho(await rpc("whoami"))) throw new Error("That invite didn’t work. Ask for a new one."); joinLink=null; await pullAll(); loadLocation(S.cloud.locId); save(); await syncNow({render:true}); showLogin(); setTab("home"); }
+    else{ const link=joinLink, was=joinLink; joinLink=null; try{ await cloudStart(link||"",link?"join":"signin",{email:$("#lg-email").value.trim(),pw:$("#lg-pw").value}); if(!CL.on) throw new Error("This login isn’t linked to anyone in ZIPPY."); }catch(e){ joinLink=was; throw e; } }
+    history.replaceState(null,"",location.pathname); $("#lg-pw").value=""; startSync(); }
+  catch(e){ er.textContent=e.message; er.hidden=false; if(S.cloud){ S.cloud.sess=null; S.cloud.me=null; } } finally{ b.disabled=false; b.textContent=t; showLogin(); } }
+async function signOut(){ await syncNow({quiet:true}); const n=waiting(); if(!confirm(n?`${n} line${n===1?" hasn’t":"s haven’t"} been sent yet and will be LOST if you sign out now. Sign out anyway?`:"Sign out of ZIPPY on this device?")) return;
+  clearInterval(syncLoop); clearTimeout(syncTimer); clearTimeout(saveTimer); await PHOTO_DB.clear().catch(()=>{}); localStorage.removeItem(STORE_KEY); location.replace(location.origin); }
+let syncLoop=null; function startSync(){ clearInterval(syncLoop); syncLoop=setInterval(()=>syncNow({quiet:true}),60000); }
+function applyRole(){ const r1=role(), books=canBook(); document.body.dataset.role=r1; $$("nav.tabs [data-tab]").forEach(b=>{ const t=b.dataset.tab; if(t==="people") return; b.hidden=books?false:r1==="viewer"?t==="import":t!=="home"; }); $$("nav.tabs .sidebar__section").forEach(x=>x.hidden=!books&&r1!=="viewer"); renderPhoneBar(); }
+function renderPhoneBar(){ const I={home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",entries:"M8 6h13M8 12h13M8 18h13M3.500 6h.01M3.500 12h.01M3.500 18h.01",add:"M12 5v14M5 12h14",receipts:"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6",menu:"M4 7h16M4 12h16M4 17h16"}, list=canBook()?[["home","Today"],["entries","Log"],["add","Add"],["receipts","Receipts"],["menu","Menu"]]:role()==="viewer"?[["home","Today"],["entries","Log"],["menu","Menu"]]:[["home","Home"],["add","Add"],["menu","Menu"]];
+  $("#phonebar").innerHTML=list.map(([k,t])=>`<button data-pb="${k}"${ui.tab===k?' aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>${t}</button>`).join(""); }
+function menuOpen(on){ $(".sidebar").classList.toggle("open",on); $("#menu-back").hidden=!on; }
+/* bookkeepers see saved numbers but can't edit them */
+function lockScreen(){ if(!HOSTED||role()!=="bookkeeper") return;
+  $$("#ent-table tr[data-id]").forEach(tr=>{ const e=S.entries.find(x=>x.id===tr.dataset.id); if(!e||!numbersLocked(e)) return; tr.querySelectorAll('[data-k="amount"],[data-k="currency"],[data-k="type"],[data-k="date"],[data-k="reimb"],[data-k="personId"],[data-k="advMine"]').forEach(i=>{ i.disabled=true; i.title="Only an admin can change a saved number"; }); tr.querySelectorAll('[data-act="del"],[data-act="split"]').forEach(b=>b.hidden=true); });
+  $$("[data-count-edit]").forEach(b=>b.hidden=true); $$("#bk-rates input").forEach(i=>{ if(i.value) i.disabled=true; }); if(S.opening) $$("#bk-opening input,#bk-start-here").forEach(i=>i.disabled=true); $("#ent-reimb").hidden=true; }
+
 /* ---------- graphs ---------- */
 const gRange=()=>S.gRange??6;
 function niceMax(v){ if(v<=0) return 1; const p=10**Math.floor(Math.log10(v)); return [1,2,2.5,5,10].map(x=>x*p).find(x=>x>=v); }
@@ -2229,9 +2370,9 @@ const gAxis=v=>Math.abs(v)>=10000?"$"+(+(v/1000).toFixed(1))+"K":(v<0?"−$":"$"
 const gTable=(head,rows)=>`<details><summary>Show the numbers</summary><div class="tablewrap" style="margin-top:8px"><table class="data" style="min-width:0"><thead><tr>${head.map((h,i)=>`<th${i?' class="num"':""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(x=>`<tr>${x.map((c,i)=>`<td${i?' class="num"':""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
 const gKey=list=>`<div class="g-key">${list.map((n,i)=>`<span><i style="background:var(--c${i+1})"></i>${esc(n)}</span>`).join("")}</div>`;
 function gColumns(labels,series,fmt){   // grouped columns, one scale
-  const W=640,H=230,L=52,B=26,T=12, max=niceMax(Math.max(...series.flatMap(x=>x.v),0)), slot=(W-L)/labels.length, bw=Math.min(24,(slot-14)/series.length-2), y=v=>T+(H-T-B)*(1-v/max);
+  const W=innerWidth<=860?gW():640,H=230,L=52,B=26,T=12, max=niceMax(Math.max(...series.flatMap(x=>x.v),0)), slot=(W-L)/labels.length, bw=Math.min(24,(slot-14)/series.length-2), y=v=>T+(H-T-B)*(1-v/max);
   const ticks=[0,.5,1].map(t=>`<line x1="${L}" x2="${W}" y1="${y(max*t)}" y2="${y(max*t)}" stroke="var(--line)"/><text x="${L-8}" y="${y(max*t)+4}" text-anchor="end">${fmt(max*t)}</text>`).join("");
-  const every=Math.ceil(labels.length/12);
+  const every=Math.ceil(labels.length*52/(W-L));
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map(x=>x.n).join(" and "))} by month">${ticks}${labels.map((l,i)=>{ const x0=L+slot*i+(slot-(bw+2)*series.length+2)/2;
     return series.map((q,k)=>{ const h=Math.max(0,y(0)-y(q.v[i])), x=x0+k*(bw+2), r2=Math.min(4,h,bw/2); return h>0?`<path d="M${x} ${y(0)}v${-(h-r2)}q0 ${-r2} ${r2} ${-r2}h${bw-2*r2}q${r2} 0 ${r2} ${r2}v${h-r2}z" fill="var(--c${k+1})"/>`:""; }).join("")
       +(i%every?"":`<text x="${L+slot*(i+.5)}" y="${H-6}" text-anchor="middle">${esc(l)}</text>`)+`<rect class="g-hit" tabindex="0" x="${L+slot*i}" y="${T}" width="${slot}" height="${H-T-B}" data-tip="${esc(l+"\n"+series.map(q=>q.n+": "+(q.f||String)(q.v[i])).join("\n"))}"/>`; }).join("")}</svg>`;
@@ -2241,17 +2382,18 @@ function gBars(items){   // name + one value each
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bars, largest first">${items.map((x,i)=>{ const w=Math.max(2,(W-L-R)*Math.abs(x.v)/max), y=i*row+6, r2=Math.min(4,w/2);
     return `<text x="${L-10}" y="${y+13}" text-anchor="end">${esc(cut(x.n))}</text><path d="M${L} ${y}h${w-r2}q${r2} 0 ${r2} ${r2}v${18-2*r2}q0 ${r2} ${-r2} ${r2}h${-(w-r2)}z" fill="var(--c${x.v<0?2:1})"/><text class="v" x="${L+w+8}" y="${y+13}">${esc(x.t||usd(round(x.v,"USD")))}</text><rect class="g-hit" tabindex="0" x="0" y="${i*row}" width="${W}" height="${row}" data-tip="${esc(x.n+"\n"+(x.t||usd(round(x.v,"USD")))+(x.more?"\n"+x.more:""))}"/>`; }).join("")}</svg>`;
 }
+const gW=()=>Math.max(340,Math.min(1000,(innerWidth<=860?innerWidth-70:ui.tab==="home"?560:1000)));   // draw at the real size so labels stay readable
 function gLine(pts){   // [{d,v}] by day
-  const W=1000,H=240,L=56,B=26,T=14, day=d=>Date.parse(d+"T12:00:00Z")/864e5, x0=day(pts[0].d), x1=Math.max(day(pts[pts.length-1].d),x0+1), hi=niceMax(Math.max(...pts.map(p=>p.v),0)), lowest=Math.min(...pts.map(p=>p.v),0), lo=lowest<0?-niceMax(-lowest):0;
+  const W=gW(),H=240,L=56,B=26,T=14, day=d=>Date.parse(d+"T12:00:00Z")/864e5, x0=day(pts[0].d), x1=Math.max(day(pts[pts.length-1].d),x0+1), hi=niceMax(Math.max(...pts.map(p=>p.v),0)), lowest=Math.min(...pts.map(p=>p.v),0), lo=lowest<0?-niceMax(-lowest):0;
   const x=d=>L+(W-L-70)*(day(d)-x0)/(x1-x0), y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo)); let path=`M${x(pts[0].d)} ${y(pts[0].v)}`; pts.slice(1).forEach(p=>path+=`H${x(p.d)}V${y(p.v)}`);
-  const last=pts[pts.length-1], short=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}), ticks=[...new Set([lo,0,hi/2,hi])], n=Math.min(5,pts.length), lab=[...Array(n)].map((_,i)=>x0+(x1-x0)*i/Math.max(1,n-1));
+  const last=pts[pts.length-1], short=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}), ticks=[...new Set([lo,0,hi/2,hi])], n=Math.min(W<600?3:5,pts.length), lab=[...Array(n)].map((_,i)=>x0+(x1-x0)*i/Math.max(1,n-1));
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cash in the safe, day by day">${ticks.map(t=>`<line x1="${L}" x2="${W-70}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line${t===0?"-strong":""})"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${gAxis(t)}</text>`).join("")}${lab.map(d=>`<text x="${L+(W-L-70)*(d-x0)/(x1-x0)}" y="${H-6}" text-anchor="middle">${short(new Date(d*864e5).toISOString().slice(0,10))}</text>`).join("")}
     <path d="${path}V${y(0)}H${x(pts[0].d)}z" fill="var(--c1)" fill-opacity=".1"/><path d="${path}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(last.d)}" cy="${y(last.v)}" r="5" fill="var(--c1)" stroke="var(--panel)" stroke-width="2"/><text class="v" x="${x(last.d)+10}" y="${y(last.v)+4}">${gAxis(last.v)}</text>
     ${pts.map((p,i)=>{ const a=i?(x(pts[i-1].d)+x(p.d))/2:L, b=i<pts.length-1?(x(p.d)+x(pts[i+1].d))/2:W-70; return `<rect class="g-hit" tabindex="0" x="${a}" y="${T}" width="${Math.max(1,b-a)}" height="${H-T-B}" data-tip="${esc(niceDate(p.d)+"\n"+usd(round(p.v,"USD"))+(p.c?"\nSafe counted":""))}"/>`; }).join("")}</svg>`;
 }
 const gCard=(title,sub,body,wide)=>`<section class="g-card${wide?" wide":""}"><h3>${title}</h3>${sub?`<div class="hint">${sub}</div>`:""}${body}</section>`;
-function graphData(){
-  const {first}=engine(), end=ui.month, n=gRange(), from=n?addMonths(end,-(n-1)):first, months=dataMonths().filter(m=>m>=first&&m>=from&&m<=end), ok=[], skipped=[];
+function graphData(end=ui.month,n=gRange()){
+  const {first}=engine(), from=n?addMonths(end,-(n-1)):first, months=dataMonths().filter(m=>m>=first&&m>=from&&m<=end), ok=[], skipped=[];
   months.forEach(m=>{ const u=monthBooks(m); if(u.before) return; u.needRate?skipped.push(m):ok.push({m,u}); });
   const usdOf=e=>{ const r=rateFor((e.date||"").slice(0,7),e.currency).rate; return r?Math.abs(e.amount)/r:0; };
   const spent=S.entries.filter(e=>ok.some(x=>inMonth(e.date,x.m))&&TYPES[e.type].dir<0), cat={}, days=[];
@@ -2750,8 +2892,16 @@ function bind(){
     if(id==="cl-signin") cloudStart($("#cl-link").value,"signin");
     if(id==="cl-create-go") cloudStart("","create");
     if(id==="cl-sync") syncNow({render:true});
+    if(id==="cl-signout"&&HOSTED){ signOut(); return; }
     if(id==="cl-signout"&&confirm("Sign out of the HOH cloud on this computer? Your synced books stay safe in the cloud.")){ collectLocal(); S.cloud.sess=null; S.cloud.me=null; save(); renderCloud(); renderCloudHeader(); renderAll(); } });
   setupSigPad();
+  document.addEventListener("click",ev=>{ const q=s=>ev.target.closest(s); let b;
+    if(q("[data-add]")) openAdd(); else if(b=q("[data-open]")){ if(b.classList.contains("item")){ const e=S.entries.find(x=>x.id===b.dataset.open); if(e) openAdd(e); } } else if(b=q("[data-go]")) setTab(b.dataset.go); else if(q("[data-count-now]")) openCount(null,thisMonth()); else if(q("[data-sync]")) syncNow({render:true});
+    else if(b=q("[data-pb]")){ const k=b.dataset.pb; if(k==="add") openAdd(); else if(k==="menu") menuOpen(!$(".sidebar").classList.contains("open")); else setTab(k); } });
+  $("#menu-back").addEventListener("click",()=>menuOpen(false)); $("#add-cancel").addEventListener("click",()=>$("#add-dlg").close()); $("#ax-save").addEventListener("click",()=>{ const b=$("#ax-save"); if(b.disabled) return; b.disabled=true; saveAdd().finally(()=>b.disabled=false); }); $("#add-form").addEventListener("submit",ev=>{ ev.preventDefault(); $("#ax-save").click(); });
+  $("#ax-photo").addEventListener("change",async ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(!f) return; try{ ax.blob=await shrinkPhoto(f); ax.url=URL.createObjectURL(ax.blob); photoSlotUI(); }catch(e){ toast("That photo couldn’t be read. Try taking it again."); } });
+  $("#ax-del").addEventListener("click",()=>{ const e=ax.e; if(!e||!confirm(`Delete “${e.desc}”?`)) return; S.entries.splice(S.entries.indexOf(e),1); PHOTO_DB.del(e.id).catch(()=>{}); $("#add-dlg").close(); save(); renderAll(); });
+  $("#login-form").addEventListener("submit",doLogin); window.addEventListener("online",()=>syncNow({quiet:true})); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncNow({quiet:true}); });
   $("#phones-btn").addEventListener("click",()=>{ if(CL.on) syncNow({render:true}); else openSettings("cloud"); });
   $("[data-close]",dlg).addEventListener("click",()=>dlg.close());
   $$("[data-s]",dlg).forEach(el=>el.addEventListener("input",()=>{ S.settings[el.dataset.s]=el.value; if(CL.on&&SHARED_SETTINGS.includes(el.dataset.s)) S.cloud.settingsTouched=true; save(); renderCounts(); renderReminder(); }));
@@ -2778,9 +2928,11 @@ function setupShell(){
   $("#backup-save").textContent="Save extra backup";
 }
 (async()=>{ await load(); bind(); setupShell();
+  if(HOSTED){ if(/join=/.test(location.hash)) joinLink=location.hash; document.body.classList.add("hosted"); if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{}); if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); ui.tab="home"; }
   if(CL.on) loadLocation(S.cloud.locId);
-  renderAll(); renderCloudHeader();
-  if(S.cloud&&S.cloud.sess){ syncNow({quiet:true}); setInterval(()=>syncNow({quiet:true}),60000); }
+  if(HOSTED) setTab("home"); else renderAll(); renderCloudHeader(); showLogin();
+  if(CL.on&&!joinLink){ syncNow({quiet:true,render:HOSTED}); startSync(); }
+  if(HOSTED) return;
   setTimeout(()=>checkForUpdate(false),4000); setInterval(()=>checkForUpdate(false),12*3600*1000);
 })();
 </script>

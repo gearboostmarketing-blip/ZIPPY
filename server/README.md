@@ -1,11 +1,24 @@
-# ZIPPY server (work in progress, not live)
+# ZIPPY server
 
-Order on the new server: `move/backup.sh`, `move/restore.sh` (must say IDENTICAL), then `supabase/setup.sql`,
-`01-localities-and-roles.sql`, `02-history.sql`. Never run 01 or 02 on the live Supabase project: ZIPPY v2.7 does not know these rules.
-`test-access.sql` checks the access rules on a test copy and undoes everything it does.
+One address for phones and computers. `new-droplet.sh` builds the server, `zippy.sh` runs it.
 
+## Set up (once)
+1. DigitalOcean > Create Droplet: Ubuntu 24.04, 2 GB / 1 CPU, your SSH key, weekly or daily backups on.
+   Under Advanced options > Add initialization scripts, paste all of `server/new-droplet.sh`.
+2. In the domain's DNS add an **A record**: name `zippy`, value = the droplet's IP address.
+3. Wait about five minutes, then `ssh jared@THE-IP` and `tail -1 /var/log/zippy-setup.log`. It should say ZIPPY SETUP FINISHED.
+4. `cd /opt/zippy && ./server/zippy.sh move`. It must say IDENTICAL. This only reads from Supabase. It can be repeated as a rehearsal.
+5. Zoho: `./server/zippy.sh zoho`, and in the Zoho API console add the redirect address `https://ADDRESS/functions/v1/zoho/callback`.
+
+## Switching for real
+Every phone says "All sent", each computer saves a backup file, nobody adds anything, run `move` again, then everyone uses the new address.
+Keep Supabase untouched for two months.
+
+## Every day
+`./server/zippy.sh` : `update`, `backup`, `status`, `logs`, `password <email>`. Copies are made nightly in `data/backups` (30 days kept).
+
+## Rules
+Never run `00` to `03` on the live Supabase project: ZIPPY v2.7 does not know these rules. `test-access.sql` checks access on a test copy and undoes everything.
 - Organisation > locality > location. A person with no locality sees the whole organisation.
-- Bookkeepers can do what admins do in their locality, except: change a saved amount, currency, type, date, count, rate or starting cash;
-  delete or restore a line; make or change an admin. They can always add new lines and counts.
+- Bookkeepers can do what admins do, except change a saved amount, currency, type, date, count, rate or starting cash; delete or restore a line; make or change an admin.
 - `history` keeps every add, change and delete with who, when, before and after. It cannot be edited.
-- Old emails and passwords work: tested by restoring accounts into the same login service (GoTrue) and signing in.
