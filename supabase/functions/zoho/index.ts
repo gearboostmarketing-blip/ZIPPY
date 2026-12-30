@@ -452,6 +452,14 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
       case "categories": return json({ categories: await categoryNames(m) });   // names only, so anyone signed in may ask
+      case "peek": {   // admin, read only: how this organisation's expense form is set up
+        needAdmin(m); const c = await getConn(m.org_id), out: Record<string, unknown> = {}; await tokenFor(c);
+        for (const p of (Array.isArray(b.paths) ? b.paths : []).slice(0, 12).map(String)) {
+          if (!/^\/[a-z0-9_\/?=&.]+$/i.test(p)) continue;
+          try { out[p] = await zoho(c, "GET", p); } catch (e) { out[p] = "ERR " + (e as Error).message; }
+        }
+        return json(out);
+      }
       case "lookup": {
         const L = await lookups(await getConn(m.org_id));
         return json({ categories: L.cats.map((x) => x.name), currencies: L.currencies.map((x) => x.code),
