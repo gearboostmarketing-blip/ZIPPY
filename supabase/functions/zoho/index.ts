@@ -367,6 +367,19 @@ async function attach(m: Member, b: any) {
   return { ok: true };
 }
 
+/* A file on the report itself, such as the safe books. Sending again replaces ZIPPY's own earlier copy, found by its exact name. */
+async function attachReport(m: Member, b: any) {
+  const loc = str(b.location_id), month = str(b.month), grp = b.group === "personal" ? "personal" : "safe"; await needBooks(m, loc);
+  const k = await db("GET", `zoho_reports?select=report_id&org_id=${eq(m.org_id)}&location_id=${eq(loc)}&month=${eq(month)}&grp=${eq(grp)}`); if (!k?.length) throw new Fail("Send the report first.");
+  const bytes = Uint8Array.from(atob(str(b.data)), (ch) => ch.charCodeAt(0)); if (!bytes.length || bytes.length > 10_000_000) throw new Fail("The file is empty or too big.");
+  const c = await getConn(m.org_id), p = `/expensereports/${k[0].report_id}`, name = str(b.filename || "ZIPPY.pdf").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 100);
+  const old = ((await zoho(c, "GET", p)).expense_report?.documents ?? []).filter((d: any) => str(d.file_name) === name);
+  const f = new FormData(); f.append("attachment", new Blob([bytes], { type: "application/pdf" }), name);
+  await zoho(c, "POST", `${p}/documents`, undefined, f);
+  for (const d of old) try { await zoho(c, "DELETE", `${p}/documents/${str(d.document_id)}`); } catch (_) { /* an extra copy does no harm */ }
+  return { ok: true };
+}
+
 async function callback(url: URL) {
   const page = (title: string, msg: string) => new Response(
     `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>` +
@@ -445,6 +458,7 @@ Deno.serve(async (req) => {
       case "again": return json(await again(m, b));
       case "fix": return json(await fix(m, b));
       case "attach": return json(await attach(m, b));
+      case "attach_report": return json(await attachReport(m, b));
       default: throw new Fail("Unknown action.");
     }
   } catch (e) {
