@@ -63,7 +63,7 @@ type Conn = { org_id: string; refresh_token: string; access_token: string | null
 
 async function getConn(orgId: string): Promise<Conn> {
   const rows = await db("GET", `zoho_connection?select=*&org_id=${eq(orgId)}`);
-  if (!rows?.length) throw new Fail("Zoho isn't connected yet. An admin can connect it in Reports → Send to Zoho Expense.", 409);
+  if (!rows?.length) throw new Fail("Zoho isn't connected yet. An admin can connect it on the Zoho page.", 409);
   return rows[0];
 }
 async function tokenFor(c: Conn): Promise<string> {
@@ -239,6 +239,105 @@ async function overview(m: Member) {
     .sort((a, b) => String(b.start).localeCompare(String(a.start))) };
 }
 
+// ---------- the whole picture: everything Zoho lets this login read ----------
+const num0 = (v: unknown) => (v === undefined || v === null || v === "" || !isFinite(Number(v)) ? null : Number(v));
+const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+/* A line whose expense was deleted in Zoho: forget the old link so the next send puts it back. Checked with Zoho first. */
+async function again(m: Member, b: any) {
+  const loc = str(b.location_id), entry = str(b.entry_id); if (!/^[0-9a-f-]{36}$/.test(loc) || !entry) throw new Fail("Which line?");
+  await needBooks(m, loc);
+  const rec = await db("GET", `records?select=id&id=${eq(entry)}&location_id=${eq(loc)}`); if (!rec?.length) throw new Fail("That line isn't in this location.", 403);
+  const k = await db("GET", `zoho_links?select=expense_id&org_id=${eq(m.org_id)}&entry_id=${eq(entry)}`); if (!k?.length) return { ok: true };
+  try { await zoho(await getConn(m.org_id), "GET", `/expenses/${k[0].expense_id}`); throw new Fail("It's still in Zoho, just not on this report. Move it back there, so it isn't sent twice."); }
+  catch (e) { if (!(e instanceof ZohoError) || !(e.status === 404 || e.code === 1002)) throw e; }
+  await db("DELETE", `zoho_links?org_id=${eq(m.org_id)}&entry_id=${eq(entry)}`, undefined, "return=minimal");
+  return { ok: true };
+}
+const slimExpense = (x: any) => ({ id: str(x.expense_id), report_id: str(x.report_id), date: str(x.date ?? x.expense_date), amount: num0(x.total ?? x.amount), currency: str(x.currency_code), base: num0(x.bcy_total),
+  rate: num0(x.exchange_rate), category: str(x.category_name), desc: str(x.description || x.merchant_name), merchant: str(x.merchant_name), ref: str(x.reference_number), status: str(x.status), report: str(x.report_name),
+  reimb: !!x.is_reimbursable, by: str(x.created_by_name), receipt: Array.isArray(x.documents) ? x.documents.length > 0 : !!(x.receipt_name || x.receipt_status), policy: !!x.policy_violated, comments: num0(x.comments_count) ?? 0 });
+const slimReport = (x: any) => ({ id: str(x.report_id), name: str(x.report_name), number: str(x.report_number), status: str(x.status), start: str(x.start_date), end: str(x.end_date), total: num0(x.total), currency: str(x.currency_code),
+  reimbursable: num0(x.reimbursable_total), other: num0(x.non_reimbursable_total), to_reimburse: num0(x.amount_to_be_reimbursed), submitted: str(x.submitted_date), approved: str(x.approved_date), reimbursed: str(x.reimbursement_date),
+  submitter: str(x.submitter_name || x.created_by_name), approver: str(x.approver_name || x.submitted_to_name), comments: num0(x.comments_count) ?? 0, policy: !!x.policy_violated, uncategorized: num0(x.uncategorized_expense_count) ?? 0 });
+
+async function myReports(m: Member): Promise<any[]> {
+  const mine = await db("GET", `zoho_reports?select=report_id,report_name,location_id,month,grp&org_id=${eq(m.org_id)}`);
+  if (m.role === "admin") return mine;
+  if (m.role !== "bookkeeper") throw new Fail("Only admins and bookkeepers can see Zoho.", 403);
+  const locs = new Set((await db("GET", `member_locations?select=location_id&member_id=${eq(m.id)}`)).map((x: any) => x.location_id));
+  return mine.filter((x: any) => locs.has(x.location_id));
+}
+async function everything(m: Member) {
+  const known = await myReports(m), c = await getConn(m.org_id), all = m.role === "admin", missing: { what: string; why: string }[] = [];
+  const get = async (what: string, f: () => Promise<any[]>) => { try { return await f(); } catch (e) { if (e instanceof Fail) throw e; missing.push({ what, why: (e as Error).message }); return []; } };
+  await tokenFor(c);   // once, before the calls below run side by side
+  const [reports, expenses, cats, curs, customers, projects] = await Promise.all([
+    get("reports", () => listAll(c, "/expensereports", ["expense_reports"])), get("expenses", () => listAll(c, "/expenses", ["expenses"])),
+    get("categories", () => listAll(c, "/expensecategories", ["expense_accounts", "expense_categories", "categories"])), get("currencies", () => listAll(c, "/settings/currencies", ["currencies"])),
+    get("customers", () => listAll(c, "/customers", ["customers", "contacts"])), get("projects", () => listAll(c, "/projects", ["projects"]))]);
+  const [advances, trips, users] = all ? await Promise.all([get("advances", () => listAll(c, "/advancepayments", ["advance_payments"])), get("trips", () => listAll(c, "/trips", ["trips"])), get("people", () => listAll(c, "/users", ["users"]))]) : [[], [], []];
+  // The reports ZIPPY sent, in full: only a report's own page gives every line with its category.
+  const ids = new Set(known.map((x) => str(x.report_id))), detail: any[] = [], queue = [...known].sort((a, b) => str(b.month).localeCompare(str(a.month))).slice(0, 48);
+  await Promise.all([0, 1, 2].map(async () => { for (let k = queue.shift(); k; k = queue.shift()) {
+    try { const d = (await zoho(c, "GET", `/expensereports/${k.report_id}`)).expense_report ?? {};
+      detail.push({ ...slimReport(d), id: str(k.report_id), location_id: k.location_id, month: k.month, grp: k.grp, expenses: (d.expenses ?? []).map(slimExpense) }); }
+    catch (e) { if (e instanceof ZohoError && (e.status === 404 || e.code === 1002)) detail.push({ id: str(k.report_id), name: k.report_name, location_id: k.location_id, month: k.month, grp: k.grp, deleted: true, expenses: [] }); else missing.push({ what: `“${k.report_name}”`, why: (e as Error).message }); } } }));
+  const links = (await db("GET", `zoho_links?select=entry_id,expense_id,report_id,has_receipt&org_id=${eq(m.org_id)}`)).filter((x: any) => ids.has(str(x.report_id)));
+  const mineOnly = (x: any) => all || ids.has(str(x.report_id));
+  return { ok: true, at: new Date().toISOString(), org: c.zoho_org_name, app: c.api_domain.replace("www.zohoapis", "expense.zoho"), can_approve: all, missing, links, sent: detail,
+    reports: reports.filter(mineOnly).map((x) => ({ ...slimReport(x), zippy: ids.has(str(x.report_id)) })).sort((a, b) => b.start.localeCompare(a.start)),
+    expenses: expenses.filter(mineOnly).map(slimExpense).sort((a, b) => b.date.localeCompare(a.date)),
+    categories: cats.filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => str(x.category_name || x.account_name)).filter(Boolean), currencies: curs.map((x) => ({ code: str(x.currency_code), rate: num0(x.exchange_rate), base: !!x.is_base_currency })),
+    customers: customers.map((x) => str(x.customer_name ?? x.contact_name ?? x.display_name)), projects: projects.map((x) => str(x.project_name)),
+    advances: advances.map((x) => ({ date: str(x.date), who: str(x.user_name), amount: num0(x.amount), currency: str(x.currency_code), status: str(x.status), ref: str(x.reference_number), report: str(x.report_name || x.report_number), note: str(x.notes || x.description) })),
+    trips: trips.map((x) => ({ name: str(x.trip_name || x.trip_number), who: str(x.user_name || x.created_by_name), start: str(x.start_date), end: str(x.end_date), status: str(x.status), why: str(x.business_purpose) })),
+    users: users.map((x) => ({ name: str(x.name), email: str(x.email), role: str(x.user_role), status: str(x.status), approver: str(x.approves_to_name || x.default_approver_name) })) };
+}
+const reportId = (b: any) => { const id = str(b.report_id); if (!/^\d{3,30}$/.test(id)) throw new Fail("Which report?"); return id; };
+async function canTouch(m: Member, id: string) {
+  const mine = await myReports(m);
+  if (m.role !== "admin" && !mine.some((x) => str(x.report_id) === id)) throw new Fail("That report isn't from a location you keep the books for.", 403);
+}
+async function history(m: Member, b: any) {
+  const id = reportId(b); await canTouch(m, id); const c = await getConn(m.org_id);
+  const d = (await zoho(c, "GET", `/expensereports/${id}`)).expense_report ?? {}; let h: any[] = [];
+  try { h = (await zoho(c, "GET", `/expensereports/${id}/approvalhistory`)).approval_history ?? []; } catch (_) { /* some plans don't have it */ }
+  return { ok: true, report: slimReport(d), expenses: (d.expenses ?? []).map(slimExpense), advances: (d.advance_payments ?? []).map((x: any) => ({ ref: str(x.reference_number), amount: num0(x.amount), date: str(x.date) })),
+    reimbursements: (d.reimbursements ?? []).map((x: any) => ({ ref: str(x.reference_number), amount: num0(x.amount), date: str(x.date) })),
+    history: h.map((x) => ({ who: str(x.commented_by || x.approver_name), date: str(x.date), time: str(x.time), status: str(x.approval_status), text: str(x.comments || x.description) })) };
+}
+/* Work in Zoho from ZIPPY. Every one of these is a button someone pressed and confirmed. */
+async function act(m: Member, b: any) {
+  const id = reportId(b), what = str(b.what), note = str(b.note).trim().slice(0, 2000);
+  await canTouch(m, id);
+  if (["approve", "reject"].includes(what) && m.role !== "admin") throw new Fail("Only an admin can approve or reject.", 403);
+  if (["reject", "comment"].includes(what) && !note) throw new Fail("Write a short note first.");
+  const c = await getConn(m.org_id), p = `/expensereports/${id}`;
+  if (what === "submit") await zoho(c, "POST", `${p}/submit`, {});
+  else if (what === "recall") await zoho(c, "POST", `${p}/takeback`, { comments: note || "Recalled from ZIPPY" });
+  else if (what === "approve") await zoho(c, "POST", `${p}/approve`, {});
+  else if (what === "reject") await zoho(c, "POST", `${p}/reject`, { comments: note });
+  else if (what === "comment") await zoho(c, "POST", `${p}/comments?comments=${encodeURIComponent(note)}`);
+  else throw new Fail("Unknown step.");
+  const d = (await zoho(c, "GET", p)).expense_report ?? {};
+  return { ok: true, status: str(d.status) };
+}
+/* Make one Zoho expense match its ZIPPY line. */
+async function fix(m: Member, b: any) {
+  const loc = str(b.location_id), l = b.line as Line; if (!/^[0-9a-f-]{36}$/.test(loc) || !l?.id) throw new Fail("Which line?");
+  await needBooks(m, loc);
+  const k = await db("GET", `zoho_links?select=expense_id,report_id&org_id=${eq(m.org_id)}&entry_id=${eq(str(l.id))}`); if (!k?.length) throw new Fail("That line isn't in Zoho yet. Send it first.");
+  const own = await db("GET", `zoho_reports?select=report_id&org_id=${eq(m.org_id)}&location_id=${eq(loc)}&report_id=${eq(str(k[0].report_id))}`); if (!own?.length) throw new Fail("That line belongs to another location.", 403);
+  const c = await getConn(m.org_id), st = norm((await zoho(c, "GET", `/expensereports/${k[0].report_id}`)).expense_report?.status);
+  if (st && !["draft", "rejected", "recalled"].includes(st)) throw new Fail(`The Zoho report is ${st.replace(/_/g, " ")}. Recall it first, then fix the line.`);
+  const L = await lookups(c), cur = L.currencies.find((x) => norm(x.code) === norm(l.currency)), cat = L.cats.find((x) => norm(x.name) === norm(l.category));
+  if (!cur) throw new Fail(`${l.currency} isn't a currency in Zoho.`); if (!cat) throw new Fail(`“${l.category || "No category"}” doesn't match a Zoho category.`);
+  const x = (await zoho(c, "GET", `/expenses/${k[0].expense_id}`)).expense ?? {}, item = (x.line_items ?? [])[0]; if ((x.line_items ?? []).length > 1) throw new Fail("That Zoho expense was split into several items. Change it in Zoho.");
+  await zoho(c, "PUT", `/expenses/${k[0].expense_id}`, { date: l.date, currency_id: cur.id, exchange_rate: l.currency === "USD" ? 1 : Number(l.rate), is_reimbursable: !!l.reimb, merchant_name: l.merchant || undefined, reference_number: l.ref,
+    line_items: [{ ...(item?.line_item_id ? { line_item_id: item.line_item_id } : {}), category_id: cat.id, amount: Math.abs(Number(l.amount)), description: [l.desc, l.merchant && `(${l.merchant})`].filter(Boolean).join(" ") }] });
+  return { ok: true };
+}
+
 async function attach(m: Member, b: any) {
   const entry = String(b.entry_id ?? ""), loc = String(b.location_id ?? "");
   await needBooks(m, loc);
@@ -338,6 +437,11 @@ Deno.serve(async (req) => {
       case "send": return json(await send(m, b));
       case "overview": return json(await overview(m));
       case "compare": return json(await compare(m, b));
+      case "everything": return json(await everything(m));
+      case "history": return json(await history(m, b));
+      case "act": return json(await act(m, b));
+      case "again": return json(await again(m, b));
+      case "fix": return json(await fix(m, b));
       case "attach": return json(await attach(m, b));
       default: throw new Fail("Unknown action.");
     }
