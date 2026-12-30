@@ -454,6 +454,8 @@ body[data-role="staff"] #tab-home .only-wide{display:none}
 @media(max-width:860px){.an-filters{grid-template-columns:1fr 1fr}.an-pick em{display:none}.an-pick b{min-width:80px}}
 /* iPhones zoom in on any field with text under 16px, and stay zoomed */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}html,body{max-width:100%;overflow-x:clip}button,a,label{touch-action:manipulation}}
+#ax-zoho{border:1px solid var(--line);border-radius:8px;padding:12px 14px}#ax-zoho summary{cursor:pointer;font-weight:600}#ax-zoho[open] summary{margin-bottom:12px}#ax-zoho p{margin:8px 0}#ax-zoho .chk{align-items:flex-start}#ax-zoho .chk .hint{display:block}#ax-usd{font-weight:400}#ax-usd:empty{display:none}
+.zt{min-width:1500px}.zt td,.zt tbody th{padding:8px 10px 8px 0;vertical-align:middle}.zt select,.zt input[type=text]{width:100%;min-width:130px;max-width:190px;height:36px;padding:0 8px;font-size:14px}.zt input[type=checkbox]{width:18px;height:18px}.zt th[scope],.zt tbody th{min-width:150px;max-width:220px}.zt td{white-space:nowrap}.zt thead th:first-child,.zt tbody td:first-child{padding-left:0}.zt .plain{white-space:normal;text-align:left}
 </style>
 <style id="page-style"></style>
 </head>
@@ -465,7 +467,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
   <p class="hint" style="margin:0">Joining for the first time? Open the invite link you were sent.</p></form></div>
 <div class="app">
 <aside class="sidebar">
-  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.3</span><span id="org-short"></span></div></div>
+  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.4</span><span id="org-short"></span></div></div>
   <div class="sidebar__loc"><select id="loc-select" class="locsel" hidden aria-label="Location"></select></div>
   <nav class="tabs" role="tablist" aria-label="Main">
     <button role="tab" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Today</button>
@@ -547,13 +549,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
 <!-- LOG -->
 <section id="tab-entries" hidden>
   <div class="row"><div><h2>Log</h2><p class="sub" id="ent-sub"></p></div>
-    <div class="row"><button class="btn only-wide" id="ent-grid" aria-pressed="false">Edit as table</button><select id="ent-scope" class="grid-only" aria-label="What to export"><option value="month">Export this month</option><option value="all">Export all months</option></select><button class="btn" id="ent-xlsx">Export Excel</button><button class="btn primary only-wide" id="ent-add">Add line</button></div></div>
+    <div class="row"><button class="btn only-wide" id="ent-zoho" aria-pressed="false" hidden>Zoho fields</button><button class="btn only-wide" id="ent-grid" aria-pressed="false">Edit as table</button><select id="ent-scope" class="grid-only" aria-label="What to export"><option value="month">Export this month</option><option value="all">Export all months</option></select><button class="btn" id="ent-xlsx">Export Excel</button><button class="btn primary only-wide" id="ent-add">Add line</button></div></div>
   <div class="card">
     <div class="toolbar"><input type="search" id="ent-search" placeholder="Search" aria-label="Search the log">
       <div class="seg" id="ent-filter" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All</button><button data-f="in" aria-pressed="false">In</button><button data-f="out" aria-pressed="false">Out</button><button data-f="flag" aria-pressed="false">To review</button><button data-f="skip" aria-pressed="false">Skipped</button></div>
       <select id="ent-source" class="grid-only" aria-label="Source"></select><button class="btn grid-only" id="ent-reimb" title="Mark every line shown as paid from your advance">Mark reimbursable</button></div>
     <div id="ent-list"></div>
     <div class="tablewrap" id="ent-wide" hidden><table class="data" id="ent-table"></table></div>
+    <div id="ent-zwrap" hidden></div>
   </div>
 </section>
 
@@ -650,7 +653,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
     <label class="f">Department<input type="text" data-z="dept"></label>
     <label class="f">Policy<input type="text" data-z="policy"></label>
     <label class="f">Paid Through (safe expenses)<input type="text" data-z="paidThrough"></label>
-    <label class="f">“Personal Expense (Iraq Use)” field<select data-z="personalCF"><option value="true">true</option><option value="false">false</option><option value="">leave empty</option></select></label>
     <label class="f">Approver email (optional)<input type="email" data-z="approver" placeholder="leave empty to choose in Zoho"></label>
     <label class="f">Report name<input type="text" data-z="reportName"></label>
     <label class="f">Business purpose<input type="text" data-z="purpose"></label>
@@ -704,13 +706,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
     <div class="card books-only"><h3>Receipts</h3><p class="hint">What’s printed on the official HOH receipt.</p><div class="set-grid">
       <label class="f full">Organization name<input type="text" data-s="orgName"></label><label class="f">Second line<input type="text" data-s="orgEmail"></label><label class="f">Title<input type="text" data-s="receiptTitle"></label>
       <label class="f full">Payer statement<input type="text" data-s="statement"><span class="hint">{payer} becomes the person’s name</span></label>
-      <label class="f">Payer, if a line has no name<input type="text" data-s="payer"></label><label class="f">Verified by<input type="text" data-s="verifier"></label><label class="f">Default project<input type="text" data-s="defaultProject"></label><label class="f">My name<input type="text" data-s="me" placeholder="Jared Clugston"></label></div></div>
+      <label class="f">Payer, if a line has no name<input type="text" data-s="payer"></label><label class="f">Verified by<input type="text" data-s="verifier"></label><label class="f">Default project<input type="text" data-s="defaultProject" list="dl-project"></label><label class="f">My name<input type="text" data-s="me" placeholder="Jared Clugston"></label></div></div>
     <div class="card books-only"><h3>Signatures</h3><label class="chk" style="margin:8px 0"><input type="checkbox" id="sig-on"> Print saved signatures on receipts</label><div id="sig-list"></div>
       <div class="sig-new"><label class="f">Name, exactly as it appears on receipts<input type="text" id="sig-name" placeholder="Jared Clugston"></label><canvas id="sig-pad" width="900" height="260" aria-label="Sign here"></canvas>
         <div class="row"><button class="btn" id="sig-clear">Clear</button><button class="btn" id="sig-upload-btn">Upload a photo</button><input type="file" id="sig-upload" accept="image/*" hidden><div class="spacer"></div><button class="btn primary" id="sig-save">Save signature</button></div><span class="hint">Sign with a finger, mouse or trackpad, or upload a photo of a signature on white paper.</span></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Zoho</h3><p class="hint" id="set-zoho">Category matching, report names and the connection.</p></div><button class="btn" data-go="zoho">Open Zoho</button></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Backup file</h3><p class="hint">A copy of this location’s books to keep on your computer.</p></div><div class="row"><button class="btn not-hosted" id="backup-load">Open a backup</button><button class="btn" id="backup-save">Save a backup</button><input type="file" id="backup-file" accept=".json" hidden></div></div></div>
-    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.3</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
+    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.4</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
     <p class="hint" style="text-align:center;margin:0">ZIPPY <span class="ver"></span></p>
   </div>
 </section>
@@ -772,14 +774,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
 <dialog id="add-dlg" class="sheet"><form method="dialog" id="add-form"><div class="dh"><b id="add-title">New expense</b><button type="button" class="btn small" id="add-cancel">Cancel</button></div>
   <div class="add-body"><p class="note" id="add-locked" hidden>This is already saved. Only an admin can change its numbers.</p>
     <label class="f" id="ax-type-row">Type<select id="ax-type"></select></label><label class="f" id="ax-person-row">Whose advance?<select id="ax-person"></select></label>
-    <label class="f">Amount<span class="add-amt"><input type="text" inputmode="decimal" id="ax-amount" placeholder="0" autocomplete="off"><select id="ax-cur" aria-label="Currency"></select></span></label>
-    <label class="f">What was it for?<input type="text" id="ax-desc" placeholder="Water cooler repair" autocomplete="off"></label>
+    <label class="f">Amount<span class="add-amt"><input type="text" inputmode="decimal" id="ax-amount" placeholder="0" autocomplete="off"><select id="ax-cur" aria-label="Currency"></select></span><span class="hint" id="ax-usd"></span></label>
+    <label class="f">Description<input type="text" id="ax-desc" placeholder="Water cooler repair" autocomplete="off"></label>
     <div id="ax-rc"><div class="seg" id="ax-mode" role="group" aria-label="Receipt"><button type="button" data-m="photo">Photo</button><button type="button" data-m="make">Make a receipt</button><button type="button" data-m="none">Later</button></div>
       <label class="add-photo"><input type="file" accept="image/*" id="ax-photo"><span id="ax-photo-in"></span></label>
       <div id="ax-make"><table class="items"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead><tbody id="ax-items"></tbody></table><button type="button" class="btn small" id="ax-additem">Add item</button><p class="hint" id="ax-sum"></p><div class="ax-prev"><div id="ax-preview"></div></div></div>
       <p class="hint" id="ax-later">It stays on the “No receipt yet” list until you add one.</p></div>
-    <label class="chk"><input type="checkbox" id="ax-reimb"> Paid from my advance or my own money</label>
-    <div class="add-two"><label class="f">Shop<input type="text" id="ax-business" list="dl-business"></label><label class="f">Category<input type="text" id="ax-category" list="dl-category"></label><label class="f">Project<input type="text" id="ax-project" list="dl-project"></label><label class="f">Date<input type="date" id="ax-date"></label><label class="f full" id="ax-who-row">Logged by<input type="text" id="ax-who"></label></div>
+    <label class="chk"><input type="checkbox" id="ax-reimb"> Claim reimbursement <span class="hint">paid from my advance or my own money</span></label>
+    <div class="add-two"><label class="f">Merchant<input type="text" id="ax-business" list="dl-business"></label><label class="f">Category<input type="text" id="ax-category" list="dl-category"></label><label class="f">Project<input type="text" id="ax-project" list="dl-project"></label><label class="f">Date<input type="date" id="ax-date"></label><label class="f full" id="ax-who-row">Logged by<input type="text" id="ax-who"></label></div>
+    <details id="ax-zoho" hidden><summary>For Zoho</summary><div class="add-two"><label class="f">Fund<select id="ax-fund"></select></label><label class="f" id="ax-paid-row">Paid through<select id="ax-paid"></select></label><label class="f" id="ax-tag-row"><span id="ax-tag-name">Tag</span><select id="ax-tag"></select></label></div>
+      <p class="hint" id="ax-fund-hint">Fund follows the project. The project only decides who approves it.</p>
+      <label class="chk" id="ax-personal-row"><input type="checkbox" id="ax-personal"> <span>Personal Expense (Iraq Use)<span class="hint" id="ax-personal-hint"></span></span></label></details>
     <label class="f">Note<input type="text" id="ax-note" placeholder="optional"></label></div>
   <div class="df"><button type="button" class="btn danger" id="ax-del" hidden>Delete</button><button type="button" class="btn primary" id="ax-save">Save expense</button></div></form></dialog>
 <input type="file" accept="image/*" id="quick-photo" hidden>
@@ -829,7 +834,7 @@ const DEFAULT_SETTINGS = {
   remMonth:"1", remCount:"5", remReport:"5", remFile:"5", filing:"Original filed, Copy stored"   // monthly count on the 1st, weekly count and report on Friday
 };
 
-const APP_VERSION = "3.3";
+const APP_VERSION = "3.4";
 const UPDATE_REPO = "__UPDATE_REPO__";   // filled in by the GitHub build, e.g. "you/zip-receipt"
 let S = { settings:{...DEFAULT_SETTINGS}, entries:[], sources:[], books:{}, counts:[], monthRates:{}, opening:null, viewMonth:"" };
 const ui = { tab:"import", entFilter:"all", entSearch:"", entSource:"", rcFilter:"all", rcGroup:"safe", month:"" };
@@ -1652,7 +1657,7 @@ async function installUpdate(){
 /* ---------- Zoho Expense export ---------- */
 const ZOHO_COLS=["ExpenseReport ID","Report Name","Start Date","End Date","Report Created By Name","Report Created By Email","Submitted Date","Last Submitted Date","Report Submitted By Name","Report Submitted By Email","Approved Date","Created Time","Report Number","Business Purpose","Report Status","Report Custom Status","Is Archived","Approver Name","Approver EmailID","Submitted To Name","Submitted To Email","Employee Number","Employee Name","Department Name","Department Code","Owner Role Name","Currency Code","Total","Total (RCY)","Reimbursable Total","Reimbursable Total (RCY)","Payrun Name","Project Name","Project Code","Customer Name","Trip Name","Trip Number","Trip Start Date","Trip End Date","Expense ID","Expense Date","Mileage Rate","Payment Mode","Entry Number","Mileage Unit","Mileage Type","Start Latitude","Start Longitude","End Latitude","End Longitude","Distance","Vehicle Name","Start Odometer Reading","End Odometer Reading","IsReimbursable","Is Personal","Is Billable","Exchange Rate","RCY Exchange Rate","Is Inclusive Tax","Expense Item Date","Item Order","Tax Name","Tax Code","Tax Percentage","Tax Type","Expense Amount","Adjustment","RCY Adjustment","AmountToBeReimbursed","RCYAmountToBeReimbursed (in Reimbursement Currency)","Expense Amount (in Reimbursement Currency)","Expense Tax Amount","Expense Tax Amount in BCY","Expense Tax Amount (in Reimbursement Currency)","Expense Total Amount","Expense Total Amount (in Reimbursement Currency)","Expense Total Amount (in Base Currency)","Expense SubTotal Amount","Expense SubTotal Amount (in Reimbursement Currency)","Expense Total Without Tax","Expense Total Without Tax (in Reimbursement Currency)","Expense SubTotal (BCY)","Actual Expense Claimed Amount","Actual Expense Claimed Amount (BCY)","Expense Currency Code","Reimbursement Currency Code","Reimbursement PaidThrough Account Code","Expense Location","Reference#","Expense Description","Expense Category","GL Code","Paid Through","Account Code","Merchant Name","Merchant Code","Expense Customer Name","Expense Project Name","Expense Project Code","Attendees","Expense Createdby Name","Expense Createdby Email","Expense Created By","Reimbursement Date","Fund (Project and Fund should be the same, but project selected above merely determines approver.)","Tag (optional)","Account Number","IFSC Code","Account Holder Name","Policy","Expense Type","Expense.CF.Personal Expense (Iraq Use)"];
 function zs(){ const z=S.settings.zoho=S.settings.zoho||{};
-  const d={name:S.settings.me||S.settings.payer||"",email:"",dept:"Iraq",policy:"Desert Flowers",paidThrough:"Restoration Safe",personalCF:"true",
+  const d={name:S.settings.me||S.settings.payer||"",email:"",dept:"Iraq",policy:"Desert Flowers",paidThrough:"Restoration Safe",
     reportName:"{name} {Month} {Year}",purpose:"{Month} Safe Report",salaries:true,cats:{},catMode:"zippy",catPlaceholder:"To categorise"};
   Object.keys(d).forEach(k=>{ if(z[k]===undefined) z[k]=d[k]; }); return z; }
 const zFill=(t,m)=>{ const [y,mm]=m.split("-"); return String(t||"").replace(/\{name\}/g,zs().name).replace(/\{Month\}/g,MONTH_NAMES[+mm-1]).replace(/\{Year\}/g,y); };
@@ -1755,7 +1760,7 @@ function zohoPayload(group,m){
   const noRate=list.find(e=>!rates[e.currency]); if(noRate) throw new Error(`Set ${monthLabel(m)}’s ${noRate.currency} exchange rate on the Books tab first.`);
   const lines=list.map(e=>{ const rc=e.rc||{};
     return {id:e.id,date:e.date,currency:e.currency,amount:Math.abs(e.amount),rate:e.currency==="USD"?1:+(1/rates[e.currency]).toFixed(12),desc:e.desc||"",
-      category:zCat(e),merchant:rc.business||e.who||"",project:rc.project||S.settings.defaultProject||"",reimb:!!e.reimb,ref:refs[e.id]}; });
+      category:zCat(e),merchant:rc.business||e.who||"",project:zProj(e),reimb:!!e.reimb,ref:refs[e.id],fund:zFund(e),tag:rc.tag||"",paid:zPaid(e),personal:!!rc.personal,own:rc.fund!==undefined||rc.personal!==undefined}; });
   return {report:zohoReportMeta(group,m),lines,entries:list,refs};
 }
 const zFile=(ref,e)=>`${ref} ${e.date} ${(e.desc||"").replace(/[\\/:*?"<>|#]+/g," ").slice(0,40).trim()}`;
@@ -1802,6 +1807,7 @@ function zohoDiff(lines,z,rates){
       if(x.date&&x.date!==l.date) row.issues.push("Date is different");
       if(x.category&&l.category&&x.category.trim().toLowerCase()!==l.category.trim().toLowerCase()) row.issues.push("Category is different");
       else if(x.category&&!l.category) row.issues.push("No category in ZIPPY");
+      if(l.own){ const no=(a,b)=>a&&b&&a.trim().toLowerCase()!==b.trim().toLowerCase(); if(no(x.project,l.project)) row.issues.push("Project is different"); if(no(x.fund,l.fund)) row.issues.push("Fund is different"); if(!l.reimb&&no(x.paid,l.paid)) row.issues.push("Paid through is different"); if(x.personal!==undefined&&x.personal!==l.personal) row.issues.push("Personal tick is different"); }
       const mineUsd=inUsd(l.amount,l.currency); if(z.currency==="USD"&&x.base!=null&&mineUsd!=null&&Math.abs(x.base-mineUsd)>Math.max(.02,mineUsd*.0005)&&!row.issues.length) row.issues.push("Exchange rate is different"); }
     rows.push(row); });
   (z.expenses||[]).filter(x=>!used.has(x.id)).forEach(x=>rows.push({ref:x.ref,date:x.date,desc:x.desc,mine:null,zoho:x,issues:["Only in Zoho"]}));
@@ -1890,12 +1896,24 @@ const inZohoCats=c=>{ const k=(c||"").trim().toLowerCase(); return zohoCats().fi
 function keepZohoCats(list){ list=[...new Set((list||[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); if(!list.length) return false; const was=JSON.stringify(S.zohoCats); S.zohoCats=list; ZC.catsAt=Date.now(); if(JSON.stringify(list)===was) return false; save(); return true; }
 async function loadZohoCats(){
   if(!CL.on||ZC.catsBusy||Date.now()-(ZC.catsAt||0)<6e5) return; ZC.catsBusy=true;
-  try{ const d=await zfn("categories"); const fresh=keepZohoCats(d.categories), box=$("#ax-category"); if($("#add-dlg").open&&box.tagName==="INPUT") setCat("#ax-category",box.value); else if(fresh&&ui.tab==="receipts"&&!$("dialog[open]")) renderReceipts(); }catch(e){ ZC.catsAt=Date.now()-54e4; } finally{ ZC.catsBusy=false; }   // no signal or not connected: the last list still works, ask again in a minute
+  try{ const d=await zfn("form"); keepZohoForm(d); const fresh=keepZohoCats(d.categories), box=$("#ax-category"); if($("#add-dlg").open&&box.tagName==="INPUT") setCat("#ax-category",box.value); else if(fresh&&ui.tab==="receipts"&&!$("dialog[open]")) renderReceipts(); }catch(e){ ZC.catsAt=Date.now()-54e4; } finally{ ZC.catsBusy=false; }   // no signal or not connected: the last list still works, ask again in a minute
 }
+const Zf=()=>CL.on&&S.zohoForm&&S.zohoForm.projects?S.zohoForm:null;
+function keepZohoForm(d){ if(!d||!d.projects) return; const f={projects:d.projects,funds:d.funds||[],tag:d.tag||null,paid:d.paid||[],merchants:d.merchants||[],personal:d.personal||null}; if(JSON.stringify(f)!==JSON.stringify(S.zohoForm)){ S.zohoForm=f; save(); } }
+/* "Restoration" here is "Restoration Project" there: the exact name, or the only one that starts with it. */
+function zPick(list,v){ const k=(v||"").trim().toLowerCase(); if(!k) return ""; const hit=list.find(x=>x.trim().toLowerCase()===k); if(hit) return hit; const l=list.filter(x=>x.toLowerCase().startsWith(k+" ")); return l.length===1?l[0]:""; }
+function zDefProj(){ const f=Zf(); if(!f) return S.settings.defaultProject||""; const d=zPick(f.projects,S.settings.defaultProject); if(d) return d; const n={}; S.entries.forEach(e=>{ const p=zPick(f.projects,e.rc&&e.rc.project); if(p) n[p]=(n[p]||0)+1; }); return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||""; }
+const zProj=e=>{ const v=((e.rc&&e.rc.project)||"").trim(), f=Zf(); return v?(f&&zPick(f.projects,v))||v:zDefProj(); };
+const zFund=e=>{ const f=Zf(); return (e.rc&&e.rc.fund)||(f?zPick(f.funds,zProj(e)):""); };
+const zPaid=e=>{ const f=Zf(); return e.reimb?"":(e.rc&&e.rc.paid)||(f?zPick(f.paid,zs().paidThrough):""); };
+function zMissing(e){ const f=Zf(), m=[]; if(!f) return m; if(!inZohoCats(zCat(e))) m.push("category"); if(!zPick(f.projects,zProj(e))) m.push("project"); if(f.funds.length&&!zPick(f.funds,zFund(e))) m.push("fund"); return m; }
+const zOpts=(list,v,none)=>{ const hit=list.includes(v); return `<option value="">${none}</option>${v&&!hit?`<option value="${esc(v)}" selected>${esc(zPick(list,v)||v+" (not in Zoho)")}</option>`:""}${[...list].sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}"${x===v?" selected":""}>${esc(x)}</option>`).join("")}`; };
+const projField=(attrs,val)=>Zf()?`<select ${attrs}>${zOpts(Zf().projects,(val||"").trim(),"Pick a project")}</select>`:`<input type="text" ${attrs} value="${esc(val||"")}" list="dl-project">`;
+function setProj(sel,val){ const el=$(sel), t=document.createElement("template"); t.innerHTML=projField(`id="${el.id}"`,val); el.replaceWith(t.content.firstChild); }
 function catOptions(val){
   const all=zohoCats(), hit=inZohoCats(val), n={}; S.entries.forEach(e=>{ const c=e.rc&&inZohoCats(e.rc.category); if(c) n[c]=(n[c]||0)+1; }); const top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,6), v=(val||"").trim(); let used=false;
   const o=c=>{ const on=c===v&&!used; if(on) used=true; return `<option value="${esc(c)}"${on?" selected":""}>${esc(c)}</option>`; };
-  return `<option value="">Pick a category</option>${v&&v!==hit?`<option value="${esc(v)}" selected>${esc(v)}${hit?"":" (not in Zoho)"}</option>`:""}${top.length?`<optgroup label="Used most">${top.map(o).join("")}</optgroup>`:""}<optgroup label="All of Zoho’s">${all.map(o).join("")}</optgroup>`;
+  return `<option value="">Pick a category</option>${v&&v!==hit?`<option value="${esc(v)}" selected>${esc(v)}${hit?"":(w=>w?` (${esc(w)} in Zoho)`:" (not in Zoho)")(inZohoCats(zs().cats[v]||zohoLearned()[v.toLowerCase()]))}</option>`:""}${top.length?`<optgroup label="Used most">${top.map(o).join("")}</optgroup>`:""}<optgroup label="All of Zoho’s">${all.map(o).join("")}</optgroup>`;
 }
 const catField=(attrs,val)=>zohoCats().length?`<select ${attrs}>${catOptions(val)}</select>`:`<input type="text" ${attrs} value="${esc(val||"")}" list="dl-category">`;
 function setCat(sel,val){ const el=$(sel), t=document.createElement("template"); t.innerHTML=catField(`id="${el.id}"${el.disabled?" disabled":""}`,val); el.replaceWith(t.content.firstChild); }
@@ -1971,6 +1989,23 @@ function logList(allMonths){
     if(q && !(e.desc+" "+e.text+" "+e.who).toLowerCase().includes(q)) return false;
     return true; });
 }
+const zNeed=e=>{ const m=zMissing(e); return m.length?`<span class="tag warn">Needs ${m.join(", ")}</span>`:`<span class="tag ok">Ready</span>`; };
+function renderZohoFields(all){   // the same boxes as Zoho's own expense form, one line each
+  const f=Zf(), list=all.filter(e=>(e.type==="expense"||e.type==="salary")&&!outOfZoho(e)), bad=list.filter(e=>zMissing(e).length).length;
+  $("#ent-sub").textContent=`${monthLabel(ui.month)}, ${list.length} line${list.length===1?"":"s"} for Zoho${bad?`, ${bad} missing something Zoho needs`:list.length?", all ready":""}`;
+  $("#ent-zwrap").innerHTML=!list.length?`<p class="empty">Nothing for Zoho in ${monthLabel(ui.month)}.</p>`:`<div class="scroll"><table class="t zt"><thead><tr><th>Date</th><th>Description</th><th>For Zoho</th><th>Merchant</th><th>Category *</th><th class="r">Amount</th><th>Claim</th><th>Project *</th><th>Fund *</th><th>Personal (Iraq)</th><th>Paid through</th>${f.tag?`<th>${esc(f.tag.name)}</th>`:""}</tr></thead><tbody>${list.map(e=>{ const rc=getRc(e), r=rateFor(e.date.slice(0,7),e.currency).rate;
+    return `<tr data-id="${esc(e.id)}"><td>${shortDate(e.date)}</td><th><button class="plain" data-zopenline>${esc(e.desc||"Expense")}</button></th><td data-need>${zNeed(e)}</td><td><input type="text" data-zk="business" value="${esc(rc.business)}" list="dl-business" aria-label="Merchant"></td><td>${catField('data-zk="category" aria-label="Category"',rc.category)}</td><td class="r"><b>${fmtM(Math.abs(e.amount),e.currency)}</b>${e.currency!=="USD"&&r?`<span class="hint">${usd(round(Math.abs(e.amount)/r,"USD"))}</span>`:""}</td>
+      <td><input type="checkbox" data-zk="reimb"${e.reimb?" checked":""}${e.type!=="expense"||numbersLocked(e)?" disabled":""} aria-label="Claim reimbursement"></td><td><select data-zk="project" aria-label="Project">${zOpts(f.projects,rc.project||zProj(e),"Pick a project")}</select></td><td><select data-zk="fund" aria-label="Fund">${zOpts(f.funds,zFund(e),"Pick a fund")}</select></td>
+      <td>${f.personal?`<input type="checkbox" data-zk="personal"${rc.personal?" checked":""} title="${esc(f.personal.hint)}" aria-label="Personal Expense (Iraq Use)">`:"–"}</td><td>${e.reimb?`<span class="hint">Reimbursed</span>`:`<select data-zk="paid" aria-label="Paid through">${zOpts(f.paid,zPaid(e),"Zoho decides")}</select>`}</td>${f.tag?`<td><select data-zk="tag" aria-label="${esc(f.tag.name)}">${zOpts(f.tag.options,rc.tag||"","None")}</select></td>`:""}</tr>`; }).join("")}</tbody></table></div>`;
+  datalists();
+}
+function zohoFieldEdit(ev){
+  const el=ev.target, k=el.dataset.zk, tr=el.closest("tr[data-id]"); if(!k||!tr) return; const e=S.entries.find(x=>x.id===tr.dataset.id); if(!e) return; const rc=getRc(e), f=Zf();
+  if(k==="reimb"){ if(numbersLocked(e)) return; e.reimb=el.checked; if(e.reimb&&!personOf(e)) e.personId=myPersonId(); }
+  else if(k==="personal") rc.personal=el.checked;
+  else { const was=k==="project"?zPick(f.funds,zProj(e)):"", fund=zFund(e); rc[k]=el.value.trim(); if(k==="project"&&was&&fund===was){ const v=zPick(f.funds,rc.project); if(v) rc.fund=v; } }
+  save(); renderCounts(); if(k==="reimb"||k==="project"){ const y=scrollY, x=$("#ent-zwrap .scroll").scrollLeft; renderEntries(); scrollTo(0,y); $("#ent-zwrap .scroll").scrollLeft=x; } else { $("[data-need]",tr).innerHTML=zNeed(e); }
+}
 function renderEntries(){
   renderSourceSelect($("#ent-source"),ui.entSource);
   const q=ui.entSearch.toLowerCase();
@@ -1981,6 +2016,8 @@ function renderEntries(){
     if(q && !(e.desc+" "+e.text+" "+e.who).toLowerCase().includes(q)) return false;
     return true; });
   const t=$("#ent-table");
+  const zv=!!ui.entZoho&&innerWidth>860&&!!Zf()&&canBook(); $("#ent-zoho").hidden=!Zf()||!canBook(); $("#ent-zoho").setAttribute("aria-pressed",zv); $("#ent-zoho").textContent=zv?"Back to the list":"Zoho fields"; $("#ent-zwrap").hidden=!zv;
+  if(zv){ $("#ent-list").hidden=$("#ent-wide").hidden=true; $("#ent-grid").textContent="Edit as table"; $("#ent-grid").setAttribute("aria-pressed",false); $("#tab-entries").classList.remove("grid"); renderZohoFields(list); return; }
   const grid=!!ui.entGrid&&innerWidth>860; $("#tab-entries").classList.toggle("grid",grid); $("#ent-wide").hidden=!grid; $("#ent-list").hidden=grid; $("#ent-grid").setAttribute("aria-pressed",grid); $("#ent-grid").textContent=grid?"Back to the list":"Edit as table";
   $("#ent-sub").textContent=`${monthLabel(ui.month)}, ${list.length} line${list.length===1?"":"s"}`;
   if(!grid){ $("#ent-list").innerHTML=list.length?logRows([...list].reverse()):`<p class="empty">${S.entries.some(e=>inMonth(e.date,ui.month))?"Nothing matches.":"Nothing logged in "+monthLabel(ui.month)+" yet."}</p>`; return; }
@@ -2412,7 +2449,14 @@ const receiptEntriesFor=m=>S.entries.filter(e=>inMonth(e.date,m)&&!transferLine(
 /* ---------- the expense sheet: same on a phone and a computer ---------- */
 let ax={e:null,blob:null};
 function photoSlotUI(){ const has=ax.blob||(ax.e&&(ax.e.photoPath||ax.e.photoWaiting)); $("#ax-photo-in").innerHTML=ax.url?`<img src="${ax.url}" alt="Receipt photo"><span>Tap to change</span>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/></svg><span>${has?"Photo saved. Tap to change":"Take a photo of the receipt"}</span>`; }
-function axType(){ const t=$("#ax-type").value, ex=t==="expense"; $("#ax-person-row").hidden=!BAL_TYPES.includes(t)||!canBook(); $("#ax-reimb").closest("label").hidden=!ex; $("#ax-rc").hidden=!ex; $("#ax-save").textContent=ex?"Save expense":"Save"; if(!ax.e) $("#add-title").textContent="New "+(ex?"expense":TYPES[t].label.toLowerCase()); }
+function axType(){ const t=$("#ax-type").value, ex=t==="expense"; $("#ax-person-row").hidden=!BAL_TYPES.includes(t)||!canBook(); $("#ax-reimb").closest("label").hidden=!ex; $("#ax-rc").hidden=!ex; axZohoShow(); $("#ax-save").textContent=ex?"Save expense":"Save"; if(!ax.e) $("#add-title").textContent="New "+(ex?"expense":TYPES[t].label.toLowerCase()); }
+/* The rest of Zoho's own form: fund, paid through, tag and the personal tick. Staff don't see it; their lines follow the project. */
+function axZohoShow(){ const t=$("#ax-type").value, f=Zf(); $("#ax-zoho").hidden=!f||!canBook()||!["expense","salary"].includes(t); if(!f) return; $("#ax-paid-row").hidden=!f.paid.length||(t==="expense"&&$("#ax-reimb").checked); $("#ax-tag-row").hidden=!f.tag; $("#ax-personal-row").hidden=!f.personal; }
+function axZoho(e){ const f=Zf(), box=$("#ax-zoho"); ax.z0=null; if(!f){ box.hidden=true; return; } const rc=(e&&e.rc)||{}, x=e||{reimb:!canBook(),rc:{project:zDefProj()}};
+  $("#ax-fund").innerHTML=zOpts(f.funds,zFund(x),"Pick a fund"); $("#ax-paid").innerHTML=zOpts(f.paid,zPaid({...x,reimb:false}),"Zoho decides"); $("#ax-tag").innerHTML=zOpts(f.tag?f.tag.options:[],rc.tag||"","None"); $("#ax-tag-name").textContent=f.tag?f.tag.name:"Tag";
+  $("#ax-personal").checked=!!rc.personal; $("#ax-personal-hint").textContent=f.personal?f.personal.hint:""; ax.z0=axZohoVals(); ax.fundFollows=!rc.fund; box.open=innerWidth>860; }
+const axZohoVals=()=>({fund:$("#ax-fund").value,paid:$("#ax-paid").value,tag:$("#ax-tag").value,personal:$("#ax-personal").checked});
+function axUsd(){ const c=$("#ax-cur").value, a=num($("#ax-amount").value), r=c==="USD"?null:rateFor(($("#ax-date").value||today()).slice(0,7),c).rate; $("#ax-usd").textContent=c==="USD"?"":r?`${a?usd(round(a/r,"USD"))+" in US dollars, at ":""}${fmtRate(r)} ${c} for $1`:`No ${c} rate for this month yet`; }
 /* Three ways to a receipt: a photo of the shop's, one made here, or later. */
 const rcMode=e=>photoRc(e)||e.photoWaiting?"photo":e.receipt?"make":"none";
 function axMode(m){ ax.mode=m; $$("#ax-mode button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m))); $(".add-photo").hidden=m!=="photo"; $("#ax-make").hidden=m!=="make"; $("#ax-later").hidden=m!=="none"; if(m==="make") axItems(); }
@@ -2437,9 +2481,9 @@ async function openAdd(e,o={}){
   if(ax.url) URL.revokeObjectURL(ax.url); ax={e:e||null,blob:o.blob||null,url:o.blob?URL.createObjectURL(o.blob):null,items:e?getRc(e).items.map(i=>({...i})):[{d:"",q:"",p:"",t:""}],touched:!!e&&(getRc(e).items.length>1||!!getRc(e).reviewed)}; const rc=e?getRc(e):null, lock=!!e&&numbersLocked(e), mine=!canBook();
   $("#add-title").textContent=e?TYPES[kindOf(e)].label:"New expense"; $("#ax-type").innerHTML=typeOptions(e?e.type:"expense"); if(!e) $("#ax-type [value=count]").remove(); $("#ax-type").disabled=lock; $("#ax-type-row").hidden=!canBook(); $("#ax-who-row").hidden=!canBook()||!e; $("#ax-who").value=e?e.who:""; $("#ax-person").innerHTML=personOptions(e?personOf(e):"",true); $("#ax-person").disabled=lock; $("#add-locked").hidden=!lock; $("#ax-cur").innerHTML=curOptions(e?e.currency:S.settings.defaultCurrency);
   $("#ax-amount").value=e?fmtN(Math.abs(e.amount),e.currency):""; $("#ax-desc").value=e?e.desc:""; $("#ax-reimb").checked=e?!!e.reimb:mine; $("#ax-date").value=e?e.date:today();
-  ["business","category","project"].forEach(k=>$("#ax-"+k).value=rc?rc[k]||"":k==="project"?S.settings.defaultProject||"":""); $("#ax-note").value=rc&&rc.note||""; setCat("#ax-category",rc?rc.category:""); loadZohoCats();
+  ["business","category","project"].forEach(k=>$("#ax-"+k).value=rc?rc[k]||"":k==="project"?S.settings.defaultProject||"":""); $("#ax-note").value=rc&&rc.note||""; setCat("#ax-category",rc?rc.category:""); setProj("#ax-project",rc?rc.project:zDefProj()); axZoho(e); loadZohoCats();
   ["amount","cur","reimb","date"].forEach(k=>$("#ax-"+k).disabled=lock); axType(); const start=o.mode||(e?rcMode(e):"photo"); $("#ax-del").hidden=!e||lock;
-  if(typeof datalists==="function") datalists(); photoSlotUI(); if(!$("#add-dlg").open) $("#add-dlg").showModal(); axMode(start); if(!e&&innerWidth>860) $("#ax-amount").focus();
+  if(typeof datalists==="function") datalists(); photoSlotUI(); if(!$("#add-dlg").open) $("#add-dlg").showModal(); axMode(start); axUsd(); if(!e&&innerWidth>860) $("#ax-amount").focus();
   if(e&&e.photoWaiting){ const b=await PHOTO_DB.get(e.id).catch(()=>null); if(b&&ax.e===e){ ax.url=URL.createObjectURL(b); photoSlotUI(); } }
   else if(e&&e.photoPath&&CL.on){ try{ const d=await photoDataURL(e.photoPath); if(ax.e===e&&!ax.blob){ ax.url=d; photoSlotUI(); } }catch(x){} }
 }
@@ -2455,6 +2499,7 @@ async function saveAdd(){
   if(old&&mode==="make"&&(old.photoPath||old.photo)&&!confirm("Use a made receipt instead of the photo? The photo is kept on file.")) return;
   if(!(old&&numbersLocked(old))){ e.amount=amt; e.currency=cur; e.date=date; if(e.type!==type){ e.type=type; if(type!=="expense") e.receipt=false; } if(BAL_TYPES.includes(type)) e.personId=$("#ax-person").value; else if(!old&&type!=="expense") delete e.personId; if(e.type==="expense"){ e.reimb=reimb; if(!old||(reimb&&!personOf(e))) e.personId=pid; } }
   e.desc=desc; e.flags=[]; if(!old) e.text=desc; const rc=getRc(e); ["business","category","project","note"].forEach(k=>rc[k]=$("#ax-"+k).value.trim());
+  if(ax.z0&&canBook()&&["expense","salary"].includes(e.type)){ const v=axZohoVals(); if(e.reimb) delete v.paid; Object.keys(v).forEach(k=>{ if(!old||v[k]!==ax.z0[k]) rc[k]=v[k]; }); }
   if(mode==="make"){ rc.items=ax.items.filter(i=>i.d||num(i.t)!=null).map(i=>({...i})); }
   else if(!rc.reviewed&&rc.items.length===1){ rc.items[0].d=desc; rc.items[0].t=e.amount; } if(!rc.reviewed) rc.date=e.date; if(!old) rc.payer=me;
   if(ax.blob&&mode==="photo"){ try{ await PHOTO_DB.put(e.id,ax.blob); e.photoWaiting=true; e.receipt=false; }catch(x){ toast("This device couldn’t keep the photo. Free up some space and try again.",7000); return; } } else if(mode==="make"){ e.receipt=true; if(e.photoPath||e.photo) e.photoWas=e.photoPath||e.photo; delete e.photoPath; delete e.photo; if(e.photoWaiting){ delete e.photoWaiting; PHOTO_DB.del(e.id).catch(()=>{}); } } else if(mode==="none"&&(!old||rcMode(old)==="make")) e.receipt=false; else if(!old) e.receipt=false; if(old&&canBook()&&$("#ax-who").value.trim()) e.who=$("#ax-who").value.trim();
@@ -2962,7 +3007,7 @@ function rcTile(e){ const rc=getRc(e), miss=rcMissing(rc,e), src=e.photoPath||e.
     <div class="rc-info"><div><b>${esc(e.desc||rc.business||"Receipt")}</b><span class="hint">${src?"Photo":e.photoWaiting?"Photo, sending":"Made in ZIPPY"}, ${esc(shortDate(e.date))}</span>${miss.length?`<span class="why">Missing: ${miss.join(", ")}</span>`:""}</div><b class="num">${fmtM(Math.abs(e.amount),e.currency)}</b></div>
     <div class="rc-foot"><label class="chk"><input type="checkbox" data-rv${rc.reviewed?" checked":""}> Reviewed</label>${src||e.photoWaiting?"":`<button class="lnk" data-photo-for="${esc(e.id)}">Use a photo</button>`}<button class="lnk" data-rc-open>Details</button></div></section>`; }
 function renderReceipts(){
-  loadZohoCats(); setCat("#bulk-category",$("#bulk-category").value);
+  loadZohoCats(); setCat("#bulk-category",$("#bulk-category").value); setProj("#bulk-project",$("#bulk-project").value);
   $("#rc-none").innerHTML=noRcCard(sorted(S.entries.filter(e=>inMonth(e.date,ui.month)&&noReceipt(e)&&(ui.rcGroup==="personal")===!!e.reimb)));
   const all=receiptEntries(); const done=all.filter(e=>getRc(e).reviewed).length;
   $("#rc-progress").textContent=rcLine(all);
@@ -2985,7 +3030,7 @@ function cardHTML(e,n){
       <div class="full hint" title="${esc(e.text)}">From ${esc(e.source)} · ${esc(e.who||"?")} · ${esc(niceDate(e.date))} ${esc(e.time)}<br>“${esc(e.text)}”${e.photo?` · <a class="photo-link" href="${esc(e.photo)}" target="_blank" rel="noopener">📷 Receipt photo</a>`:""}${e.noShopReceipt?` · <span class="chip">no shop receipt</span>`:""}</div>
       <label class="f">Business<input type="text" data-r="business" value="${esc(rc.business)}" list="dl-business"></label>
       <label class="f">Category${catField('data-r="category"',rc.category)}</label>
-      <label class="f">Project<input type="text" data-r="project" value="${esc(rc.project)}" list="dl-project"></label>
+      <label class="f">Project${projField('data-r="project"',rc.project)}</label>
       <label class="f">Date<input type="date" data-r="date" value="${esc(rc.date)}"></label>
       <label class="f">Paid by<input type="text" data-r="payer" value="${esc(rc.payer)}"></label>
       <label class="f">Verified by<input type="text" data-r="verifier" value="${esc(rc.verifier)}"></label>
@@ -3006,7 +3051,7 @@ function photoCardHTML(e,n){
       <div class="full hint" title="${esc(e.text)}">From ${esc(e.source||"phone")} · ${esc(e.who||"?")} · ${esc(niceDate(e.date))} ${esc(e.time||"")}<br>“${esc(e.desc||e.text||"")}”<br>The photo is the receipt. Check it matches the amount, then fill in the details for Zoho.</div>
       <label class="f">Business<input type="text" data-r="business" value="${esc(rc.business)}" list="dl-business"></label>
       <label class="f">Category${catField('data-r="category"',rc.category)}</label>
-      <label class="f">Project<input type="text" data-r="project" value="${esc(rc.project)}" list="dl-project"></label>
+      <label class="f">Project${projField('data-r="project"',rc.project)}</label>
       <label class="f">Date<input type="date" data-r="date" value="${esc(rc.date)}"></label>
       <label class="f">Paid by<input type="text" data-r="payer" value="${esc(rc.payer)}"></label>
       <label class="f">Verified by<input type="text" data-r="verifier" value="${esc(rc.verifier)}"></label>
@@ -3025,7 +3070,7 @@ async function loadCardPhotos(root){
 function datalists(){
   const vals={business:new Set(),category:new Set(),project:new Set()};
   S.entries.forEach(e=>{ if(e.rc) Object.keys(vals).forEach(k=>e.rc[k]&&vals[k].add(e.rc[k])); });
-  if(S.settings.defaultProject) vals.project.add(S.settings.defaultProject);
+  if(S.settings.defaultProject) vals.project.add(S.settings.defaultProject); { const f=Zf(); if(f){ f.merchants.forEach(x=>vals.business.add(x)); f.projects.forEach(x=>vals.project.add(x)); } }
   let dl=$("#datalists"); if(!dl){ dl=document.createElement("div"); dl.id="datalists"; document.body.appendChild(dl); }
   dl.innerHTML=Object.entries(vals).map(([k,s])=>`<datalist id="dl-${k}">${[...s].map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`).join("");
 }
@@ -3110,7 +3155,8 @@ function bind(){
   $("#ent-filter").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; ui.entFilter=b.dataset.f; $$("#ent-filter button").forEach(x=>x.setAttribute("aria-pressed",x===b)); renderEntries(); });
   $("#ent-search").addEventListener("input",e=>{ ui.entSearch=e.target.value; renderEntries(); });
   $("#ent-source").addEventListener("change",e=>{ ui.entSource=e.target.value; renderEntries(); });
-  $("#ent-grid").addEventListener("click",()=>{ ui.entGrid=!ui.entGrid; renderEntries(); }); $("#ax-type").addEventListener("change",axType);
+  $("#ent-grid").addEventListener("click",()=>{ ui.entGrid=ui.entZoho?true:!ui.entGrid; ui.entZoho=false; renderEntries(); }); $("#ent-zoho").addEventListener("click",()=>{ ui.entZoho=!ui.entZoho; ui.entGrid=false; renderEntries(); });
+  $("#ent-zwrap").addEventListener("change",zohoFieldEdit); $("#ent-zwrap").addEventListener("click",ev=>{ const b=ev.target.closest("[data-zopenline]"); if(b){ const e=S.entries.find(x=>x.id===b.closest("tr").dataset.id); if(e) openAdd(e); } }); $("#ax-type").addEventListener("change",axType);
   $("#ent-add").addEventListener("click",()=>{ if(!ui.entGrid){ openAdd(); return; } const e=makeEntry({key:"manual:"+uid(),source:"Added by hand",order:S.entries.length,who:S.settings.payer,date:inMonth(today(),ui.month)?today():ui.month+"-01"}); S.entries.push(e); save(); ui.entFilter="all"; $$("#ent-filter button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f==="all")); renderAll();
     const tr=$(`#ent-table tr[data-id="${e.id}"]`); tr?.scrollIntoView({block:"center"}); $(`[data-k="desc"]`,tr)?.focus(); });
   const tbl=$("#ent-table");
@@ -3266,7 +3312,7 @@ function bind(){
     else if(b=q("[data-pb]")){ const k=b.dataset.pb; if(k==="add") openAdd(); else if(k==="photo") pickPhoto(); else if(k==="make") openAdd(null,{mode:"make"}); else if(k==="menu") menuOpen(!$(".sidebar").classList.contains("open")); else setTab(k); } });
   $("#menu-back").addEventListener("click",()=>menuOpen(false)); $("#add-cancel").addEventListener("click",()=>$("#add-dlg").close()); $("#ax-save").addEventListener("click",()=>{ const b=$("#ax-save"); if(b.disabled) return; b.disabled=true; saveAdd().finally(()=>b.disabled=false); }); $("#add-form").addEventListener("submit",ev=>{ ev.preventDefault(); $("#ax-save").click(); });
   $("#ax-mode").addEventListener("click",ev=>{ const b=ev.target.closest("[data-m]"); if(b) axMode(b.dataset.m); });
-  $("#add-form").addEventListener("input",ev=>{ if(/^ax-(amount|desc|cur|business|category|project|date)$/.test(ev.target.id)) axFollow(); });
+  $("#add-form").addEventListener("input",ev=>{ const id=ev.target.id, f=Zf(); if(/^ax-(amount|cur|date)$/.test(id)) axUsd(); if(id==="ax-reimb") axZohoShow(); if(id==="ax-fund") ax.fundFollows=false; if(id==="ax-project"&&f&&ax.fundFollows){ const v=zPick(f.funds,ev.target.value); if(v) $("#ax-fund").value=v; } if(/^ax-(amount|desc|cur|business|category|project|date)$/.test(ev.target.id)) axFollow(); });
   $("#ax-items").addEventListener("input",ev=>{ const el=ev.target, k=el.dataset.ai, tr=el.closest("tr"), it=ax.items[+tr.dataset.i], was=axSum(), amt=num($("#ax-amount").value); ax.touched=true; it[k]=k==="d"?el.value:num(el.value)??"";
     if(k==="q"||k==="p"){ const a=num(it.q), b=num(it.p); if(a!=null&&b!=null){ it.t=round(a*b,$("#ax-cur").value); $('[data-ai="t"]',tr).value=it.t; } } if(k!=="d"&&!$("#ax-amount").disabled&&(!amt||Math.abs(amt-was)<.005)) $("#ax-amount").value=axSum()||""; axPreview(); });
   $("#ax-items").addEventListener("click",ev=>{ if(!ev.target.closest("[data-ai-del]")) return; const was=axSum(), amt=num($("#ax-amount").value); ax.items.splice(+ev.target.closest("tr").dataset.i,1); ax.touched=true; if(!amt||Math.abs(amt-was)<.005) $("#ax-amount").value=axSum()||""; axItems(); });

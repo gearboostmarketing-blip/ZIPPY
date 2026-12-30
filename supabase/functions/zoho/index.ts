@@ -105,12 +105,45 @@ async function listAll(c: Conn, path: string, key: string[]): Promise<any[]> {
 const customersOf = async (c: Conn) => { for (const p of ["/customers", "/contacts"]) try { return await listAll(c, p, ["customers", "contacts"]); } catch (e) { if (!/invalid url/i.test((e as Error).message)) throw e; } return []; };
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
 
-const catCache = new Map<string, { at: number; names: string[] }>();
-async function categoryNames(m: Member) {
-  const hit = catCache.get(m.org_id); if (hit && Date.now() - hit.at < 300_000) return hit.names;   // Zoho allows a limited number of calls a day
-  const names = (await listAll(await getConn(m.org_id), "/expensecategories", ["expense_accounts", "expense_categories", "categories"]))
-    .filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => String(x.category_name || x.account_name || "")).filter(Boolean);
-  catCache.set(m.org_id, { at: Date.now(), names }); return names;
+type Form = { cats: string[]; projects: { id: string; name: string; customer: string }[]; paid: { id: string; name: string }[]; merchants: { id: string; name: string }[];
+  tags: { id: string; name: string; must: boolean; options: { id: string; name: string }[] }[]; personal: { id: string; hint: string } | null; mustProject: boolean };
+const formCache = new Map<string, { at: number; form: Form }>();
+async function formOf(c: Conn): Promise<Form> {
+  const hit = formCache.get(c.org_id); if (hit && Date.now() - hit.at < 300_000) return hit.form;   // Zoho allows a limited number of calls a day
+  await tokenFor(c);
+  const [cats, projects, page, merchants] = await Promise.all([listAll(c, "/expensecategories", ["expense_accounts", "expense_categories", "categories"]),
+    listAll(c, "/projects", ["projects"]), zoho(c, "GET", "/expenses/editpage"), listAll(c, "/merchants", ["merchants"]).catch(() => [])]);
+  const layout: any[] = page.page_layout ?? [], pf = layout.find((x) => x.data_type === "check_box" && /^personal/i.test(str(x.label)) && x.is_enabled !== false);
+  const form: Form = {
+    cats: cats.filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => str(x.category_name || x.account_name)).filter(Boolean),
+    projects: projects.filter((x) => !/^inactive$/i.test(str(x.status))).map((x) => ({ id: str(x.project_id), name: str(x.project_name), customer: str(x.customer_id) })),
+    paid: (page.paidthrough_accounts_list ?? []).map((x: any) => ({ id: str(x.account_id ?? x.paid_through_account_id), name: str(x.account_name) })).filter((x: any) => x.id && x.name),
+    merchants: merchants.filter((x) => !x.is_blocked).map((x) => ({ id: str(x.merchant_id), name: str(x.merchant_name) })).filter((x) => x.name),
+    tags: (page.reporting_tags ?? []).filter((x: any) => x.is_active !== false).map((x: any) => ({ id: str(x.tag_id), name: str(x.tag_name), must: !!x.is_tag_mandatory,
+      options: (x.tag_options ?? []).filter((o: any) => o.is_active !== false && !/\(deleted\)\s*$/i.test(str(o.tag_option_name))).map((o: any) => ({ id: str(o.tag_option_id), name: str(o.tag_option_name) })) })),
+    personal: pf ? { id: str(pf.customfield_id), hint: str(pf.hint) } : null,
+    mustProject: layout.some((x) => /^project$/i.test(str(x.label)) && x.is_mandatory),
+  };
+  formCache.set(c.org_id, { at: Date.now(), form }); return form;
+}
+const isFund = (n: string) => /^fund\b/i.test(n);
+/* What the app needs for its own form. Names only; staff don't get the list of accounts. */
+async function formNames(m: Member) {
+  const f = await formOf(await getConn(m.org_id)), books = m.role === "admin" || m.role === "bookkeeper", fund = f.tags.find((x) => isFund(x.name)), tag = f.tags.find((x) => !isFund(x.name) && x.options.length);
+  return { categories: f.cats, projects: f.projects.map((x) => x.name), funds: fund ? fund.options.map((x) => x.name) : [], tag: tag ? { name: tag.name.replace(/\s*\(.*$/, "") || "Tag", options: tag.options.map((x) => x.name) } : null,
+    paid: books ? f.paid.map((x) => x.name) : [], merchants: f.merchants.map((x) => x.name), personal: f.personal ? { hint: f.personal.hint } : null };
+}
+/* The Zoho side of project, fund, tag, paid through, merchant and the personal tick for one line. */
+function formPart(f: Form, l: Line) {
+  const by = <T extends { name: string }>(a: T[], n?: string) => n ? a.find((x) => norm(x.name) === norm(n)) : undefined, problems: string[] = [], at = `${l.ref} “${l.desc}”`;
+  const proj = by(f.projects, l.project), tags: { tag_id: string; tag_option_id: string }[] = [];
+  if (l.project && !proj) problems.push(`Project “${l.project}” (${l.ref}) isn't a Zoho project.`); else if (!proj && f.mustProject) problems.push(`${at} has no project.`);
+  for (const t of f.tags) { const want = isFund(t.name) ? l.fund : l.tag, o = by(t.options, want), nm = isFund(t.name) ? "fund" : t.name.replace(/\s*\(.*$/, "").toLowerCase();
+    if (o) tags.push({ tag_id: t.id, tag_option_id: o.id }); else if (want) problems.push(`“${want}” (${l.ref}) isn't one of Zoho's ${nm} choices.`); else if (t.must) problems.push(`${at} has no ${nm}.`); }
+  const paid = l.reimb ? undefined : by(f.paid, l.paid); if (!l.reimb && l.paid && !paid) problems.push(`“${l.paid}” (${l.ref}) isn't one of Zoho's Paid Through accounts.`);
+  const mer = by(f.merchants, l.merchant);
+  return { problems, tags, head: { ...(proj ? { project_id: proj.id, ...(proj.customer ? { customer_id: proj.customer } : {}) } : {}), ...(paid ? { paid_through_account_id: paid.id } : {}),
+    ...(mer ? { merchant_id: mer.id } : l.merchant ? { merchant_name: l.merchant } : {}), ...(f.personal ? { custom_fields: [{ customfield_id: f.personal.id, value: !!l.personal }] } : {}) } };
 }
 async function lookups(c: Conn) {
   const warnings: string[] = [];
@@ -129,7 +162,7 @@ async function lookups(c: Conn) {
 
 // ---------- actions ----------
 type Line = { id: string; date: string; currency: string; amount: number; rate: number; desc: string;
-  category: string; merchant: string; project: string; reimb: boolean; ref: string };
+  category: string; merchant: string; project: string; reimb: boolean; ref: string; fund?: string; tag?: string; paid?: string; personal?: boolean };
 
 async function send(m: Member, b: any) {
   const loc = String(b.location_id ?? ""), month = String(b.month ?? ""), grp = b.group === "personal" ? "personal" : "safe";
@@ -140,7 +173,7 @@ async function send(m: Member, b: any) {
   if (lines.length > 300) throw new Fail("Too many lines in one send (300 at most).");
   const rep = b.report ?? {};
   const c = await getConn(m.org_id);
-  const L = await lookups(c);
+  const L = await lookups(c), F = await formOf(c);
   const byName = <T extends { name: string }>(list: T[], name: string) => list.find((x) => norm(x.name) === norm(name));
 
   // 1. Check everything first, so a send never stops halfway because of a missing category
@@ -151,9 +184,8 @@ async function send(m: Member, b: any) {
     if (!cur) problems.push(`${l.currency} isn't a currency in your Zoho organisation (Zoho → Settings → Currencies).`);
     if (!l.category) problems.push(`${l.ref} “${l.desc}” has no category.`);
     else if (!cat) problems.push(`Category “${l.category}” (${l.ref}) doesn't match any Zoho category.`);
-    const cust = l.project ? byName(L.customers, l.project) : undefined, proj = l.project && !cust ? byName(L.projects, l.project) : undefined;
-    if (l.project && !cust && !proj) warnings.push(`“${l.project}” isn't a Zoho customer or project, so ${l.ref} goes without it.`);
-    return { l, cur, cat, cust, proj };
+    const part = formPart(F, l); problems.push(...part.problems);
+    return { l, cur, cat, part };
   });
   const uniq = [...new Set(problems)];
   if (uniq.length) return { ok: false, problems: uniq, categories: L.cats.map((x) => x.name) };
@@ -187,11 +219,11 @@ async function send(m: Member, b: any) {
     const l = r.l;
     const base: Record<string, unknown> = {
       date: l.date, currency_id: r.cur!.id, is_reimbursable: !!l.reimb, report_id: reportId,
-      ...(r.cust ? { customer_id: r.cust.id } : {}), ...(r.proj ? { project_id: r.proj.id } : {}),
-      line_items: [{ category_id: r.cat!.id, amount: Math.abs(Number(l.amount)), description: [l.desc, l.merchant && `(${l.merchant})`].filter(Boolean).join(" ") }],
+      ...r.part.head,
+      line_items: [{ category_id: r.cat!.id, tags: r.part.tags, amount: Math.abs(Number(l.amount)), description: [l.desc, l.merchant && `(${l.merchant})`].filter(Boolean).join(" ") }],
     };
     // Not in Zoho's published list, but accepted by Zoho's finance apps: the month's exchange rate, merchant and ZIPPY's reference.
-    const extras = { exchange_rate: l.currency === "USD" ? 1 : Number(l.rate), merchant_name: l.merchant || undefined, reference_number: l.ref };
+    const extras = { exchange_rate: l.currency === "USD" ? 1 : Number(l.rate), reference_number: l.ref };
     let d: any;
     try { d = await zoho(c, "POST", "/expenses", extrasOk ? { ...base, ...extras } : base); }
     catch (e) {
@@ -264,7 +296,9 @@ async function again(m: Member, b: any) {
 }
 const slimExpense = (x: any) => ({ id: str(x.expense_id), report_id: str(x.report_id), date: str(x.date ?? x.expense_date), amount: num0(x.total ?? x.amount), currency: str(x.currency_code), base: num0(x.bcy_total),
   rate: num0(x.exchange_rate), category: str(x.category_name), desc: str(x.description || x.merchant_name), merchant: str(x.merchant_name), ref: str(x.reference_number), status: str(x.status), report: str(x.report_name),
-  reimb: !!x.is_reimbursable, by: str(x.created_by_name), receipt: Array.isArray(x.documents) ? x.documents.length > 0 : !!(x.receipt_name || x.receipt_status), policy: !!x.policy_violated, comments: num0(x.comments_count) ?? 0 });
+  reimb: !!x.is_reimbursable, by: str(x.created_by_name), receipt: Array.isArray(x.documents) ? x.documents.length > 0 : !!(x.receipt_name || x.receipt_status), policy: !!x.policy_violated, comments: num0(x.comments_count) ?? 0, project: str(x.project_name), paid: str(x.paid_through_account_name),
+  fund: str([...(x.tags ?? []), ...(x.line_items ?? []).flatMap((i: any) => i.tags ?? [])].find((g: any) => isFund(str(g.tag_name)))?.tag_option_name), personal: tick((x.custom_fields ?? []).find((g: any) => /^personal/i.test(str(g.label)))) });
+const tick = (g: any) => g === undefined ? undefined : /^(true|yes|1)$/i.test(str(g.value_formatted ?? g.value));
 const slimReport = (x: any) => ({ id: str(x.report_id), name: str(x.report_name), number: str(x.report_number), status: str(x.status), start: str(x.start_date), end: str(x.end_date), total: num0(x.total), currency: str(x.currency_code),
   reimbursable: num0(x.reimbursable_total), other: num0(x.non_reimbursable_total), to_reimburse: num0(x.amount_to_be_reimbursed), submitted: str(x.submitted_date), approved: str(x.approved_date), reimbursed: str(x.reimbursement_date),
   submitter: str(x.submitter_name || x.created_by_name), approver: str(x.approver_name || x.submitted_to_name), comments: num0(x.comments_count) ?? 0, policy: !!x.policy_violated, uncategorized: num0(x.uncategorized_expense_count) ?? 0 });
@@ -341,9 +375,10 @@ async function fix(m: Member, b: any) {
   if (st && !["draft", "rejected", "recalled"].includes(st)) throw new Fail(`The Zoho report is ${st.replace(/_/g, " ")}. Recall it first, then fix the line.`);
   const L = await lookups(c), cur = L.currencies.find((x) => norm(x.code) === norm(l.currency)), cat = L.cats.find((x) => norm(x.name) === norm(l.category));
   if (!cur) throw new Fail(`${l.currency} isn't a currency in Zoho.`); if (!cat) throw new Fail(`“${l.category || "No category"}” doesn't match a Zoho category.`);
+  const part = formPart(await formOf(c), l); if (part.problems.length) throw new Fail(part.problems[0]);
   const x = (await zoho(c, "GET", `/expenses/${k[0].expense_id}`)).expense ?? {}, item = (x.line_items ?? [])[0]; if ((x.line_items ?? []).length > 1) throw new Fail("That Zoho expense was split into several items. Change it in Zoho.");
-  await zoho(c, "PUT", `/expenses/${k[0].expense_id}`, { date: l.date, currency_id: cur.id, exchange_rate: l.currency === "USD" ? 1 : Number(l.rate), is_reimbursable: !!l.reimb, merchant_name: l.merchant || undefined, reference_number: l.ref,
-    line_items: [{ ...(item?.line_item_id ? { line_item_id: item.line_item_id } : {}), category_id: cat.id, amount: Math.abs(Number(l.amount)), description: [l.desc, l.merchant && `(${l.merchant})`].filter(Boolean).join(" ") }] });
+  await zoho(c, "PUT", `/expenses/${k[0].expense_id}`, { date: l.date, currency_id: cur.id, exchange_rate: l.currency === "USD" ? 1 : Number(l.rate), is_reimbursable: !!l.reimb, reference_number: l.ref, ...part.head,
+    line_items: [{ ...(item?.line_item_id ? { line_item_id: item.line_item_id } : {}), category_id: cat.id, tags: part.tags, amount: Math.abs(Number(l.amount)), description: [l.desc, l.merchant && `(${l.merchant})`].filter(Boolean).join(" ") }] });
   return { ok: true };
 }
 
@@ -451,7 +486,7 @@ Deno.serve(async (req) => {
         await db("DELETE", `zoho_connection?org_id=${eq(m.org_id)}`, undefined, "return=minimal");
         return json({ ok: true });
       }
-      case "categories": return json({ categories: await categoryNames(m) });   // names only, so anyone signed in may ask
+      case "form": return json(await formNames(m));   // names only, so anyone signed in may ask
       case "peek": {   // admin, read only: how this organisation's expense form is set up
         needAdmin(m); const c = await getConn(m.org_id), out: Record<string, unknown> = {}; await tokenFor(c);
         for (const p of (Array.isArray(b.paths) ? b.paths : []).slice(0, 12).map(String)) {
