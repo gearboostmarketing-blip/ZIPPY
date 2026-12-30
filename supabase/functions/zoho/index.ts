@@ -222,6 +222,23 @@ async function compare(m: Member, b: any) {
       base: n(x.bcy_total), category: String(x.category_name ?? ""), desc: String(x.description || x.merchant_name || ""), ref: String(x.reference_number ?? "") })) };
 }
 
+// Read-only list of the reports in Zoho. Admins see all the connected login can see; bookkeepers only what ZIPPY sent for their locations.
+async function overview(m: Member) {
+  if (!["admin", "bookkeeper"].includes(m.role)) throw new Fail("Only admins and bookkeepers can see Zoho reports.", 403);
+  let mine = await db("GET", `zoho_reports?select=report_id,location_id&org_id=${eq(m.org_id)}`);
+  if (m.role !== "admin") {
+    const locs = new Set((await db("GET", `member_locations?select=location_id&member_id=${eq(m.id)}`)).map((x: any) => x.location_id));
+    mine = mine.filter((x: any) => locs.has(x.location_id));
+  }
+  const ids = new Set(mine.map((x: any) => String(x.report_id)));
+  const n = (v: unknown) => (v === undefined || v === null || v === "" || !isFinite(Number(v)) ? null : Number(v));
+  const all = await listAll(await getConn(m.org_id), "/expensereports", ["expense_reports"]);
+  return { reports: all.filter((x) => m.role === "admin" || ids.has(String(x.report_id))).map((x) => ({ id: String(x.report_id), name: String(x.report_name ?? ""), zippy: ids.has(String(x.report_id)),
+    status: String(x.status ?? ""), start: x.start_date ?? "", end: x.end_date ?? "", total: n(x.total), reimbursable: n(x.reimbursable_total), submitted: x.submitted_date ?? "", approved: x.approved_date ?? "",
+    reimbursed: x.reimbursement_date ?? "", approver: String(x.approver_name ?? ""), comments: n(x.comments_count) ?? 0, policy: !!x.policy_violated, uncategorized: n(x.uncategorized_expense_count) ?? 0 }))
+    .sort((a, b) => String(b.start).localeCompare(String(a.start))) };
+}
+
 async function attach(m: Member, b: any) {
   const entry = String(b.entry_id ?? ""), loc = String(b.location_id ?? "");
   await needBooks(m, loc);
@@ -319,6 +336,7 @@ Deno.serve(async (req) => {
           customers: L.customers.map((x) => x.name), projects: L.projects.map((x) => x.name), warnings: L.warnings });
       }
       case "send": return json(await send(m, b));
+      case "overview": return json(await overview(m));
       case "compare": return json(await compare(m, b));
       case "attach": return json(await attach(m, b));
       default: throw new Fail("Unknown action.");

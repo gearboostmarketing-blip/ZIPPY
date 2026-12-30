@@ -75,7 +75,7 @@ $$ declare k text; begin
     return new;
   end if;
   if new.person_id is distinct from old.person_id then raise exception 'Only an admin can move an advance to someone else.'; end if;
-  foreach k in array case when new.kind = 'count' then array['iqd','usd','local','date','when'] else array['amount','currency','type','date','personId'] end loop
+  foreach k in array case when new.kind = 'count' then array['iqd','usd','cur','date','when'] else array['amount','currency','type','date','personId'] end loop
     if new.data->k is distinct from old.data->k then raise exception 'Only an admin can change a saved number (%).', k; end if;
   end loop;
   if coalesce((new.data->>'reimb')::boolean,false) <> coalesce((old.data->>'reimb')::boolean,false) then
