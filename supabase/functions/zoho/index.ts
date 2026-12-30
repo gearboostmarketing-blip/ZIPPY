@@ -203,6 +203,25 @@ async function send(m: Member, b: any) {
   return { ok: true, report_id: reportId, report_name: reportName, created: created.length, already: linked.length, warnings: [...new Set(warnings)], lines: status };
 }
 
+// Read-only: what Zoho has now for one month's report, so ZIPPY can compare it line by line.
+async function compare(m: Member, b: any) {
+  const loc = String(b.location_id ?? ""), month = String(b.month ?? ""), grp = b.group === "personal" ? "personal" : "safe";
+  if (!/^[0-9a-f-]{36}$/.test(loc) || !/^\d{4}-\d{2}$/.test(month)) throw new Fail("Missing location or month.");
+  await needBooks(m, loc);
+  const known = await db("GET", `zoho_reports?select=report_id,report_name&org_id=${eq(m.org_id)}&location_id=${eq(loc)}&month=${eq(month)}&grp=${eq(grp)}`);
+  if (!known?.length) return { ok: true, sent: false };
+  const c = await getConn(m.org_id);
+  let rep: any;
+  try { rep = (await zoho(c, "GET", `/expensereports/${known[0].report_id}`)).expense_report ?? {}; }
+  catch (e) { if (e instanceof ZohoError && (e.status === 404 || e.code === 1002)) return { ok: true, sent: true, deleted: true, report_name: known[0].report_name }; throw e; }
+  const links = await db("GET", `zoho_links?select=entry_id,expense_id,has_receipt&org_id=${eq(m.org_id)}&report_id=${eq(known[0].report_id)}`);
+  const n = (v: unknown) => (v === undefined || v === null || v === "" || !isFinite(Number(v)) ? null : Number(v));
+  return { ok: true, sent: true, report_id: known[0].report_id, report_name: String(rep.report_name ?? known[0].report_name), status: String(rep.status ?? ""), total: n(rep.total),
+    currency: String(rep.currency_code ?? ""), links,
+    expenses: (rep.expenses ?? []).map((x: any) => ({ id: String(x.expense_id), date: String(x.date ?? x.expense_date ?? ""), amount: n(x.total ?? x.amount), currency: String(x.currency_code ?? ""),
+      base: n(x.bcy_total), category: String(x.category_name ?? ""), desc: String(x.description || x.merchant_name || ""), ref: String(x.reference_number ?? "") })) };
+}
+
 async function attach(m: Member, b: any) {
   const entry = String(b.entry_id ?? ""), loc = String(b.location_id ?? "");
   await needBooks(m, loc);
@@ -300,6 +319,7 @@ Deno.serve(async (req) => {
           customers: L.customers.map((x) => x.name), projects: L.projects.map((x) => x.name), warnings: L.warnings });
       }
       case "send": return json(await send(m, b));
+      case "compare": return json(await compare(m, b));
       case "attach": return json(await attach(m, b));
       default: throw new Fail("Unknown action.");
     }

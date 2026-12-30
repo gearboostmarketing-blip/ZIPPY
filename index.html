@@ -476,13 +476,13 @@ table.tbl tr:last-child td{border-bottom:0}
 
 <dialog id="count-dlg" style="width:min(460px,94vw)">
   <div class="dh"><b id="count-title">Record safe count</b><button class="btn small" data-count="cancel">Cancel</button></div>
-  <div class="db" style="grid-template-columns:1fr 1fr">
+  <div class="db" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
     <label class="f">Date<input type="date" id="c-date"></label>
     <label class="f">Counted by<input type="text" id="c-who"></label>
     <label class="f">Dinars in the safe (IQD)<input type="text" inputmode="decimal" id="c-iqd" placeholder="0"></label>
     <label class="f">Dollars in the safe (USD)<input type="text" inputmode="decimal" id="c-usd" placeholder="0"></label>
     <label class="f full">Note<input type="text" id="c-note" placeholder="optional"></label>
-    <label class="f full">When was it counted?<select id="c-when"><option value="start">Start of the day, before any spending</option><option value="end">End of the day, after all spending</option><option value="" hidden>By the time it was recorded</option></select><span class="hint" style="font-weight:400">Counted at the start of the 1st? It closes the month before.</span></label>
+    <label class="f full" style="min-width:0">When was it counted?<select id="c-when" style="width:100%;min-width:0"><option value="start">Start of the day, before any spending</option><option value="end">End of the day, after all spending</option><option value="" hidden>By the time it was recorded</option></select><span class="hint" style="font-weight:400">Counted at the start of the 1st? It closes the month before.</span></label>
     <p class="hint full" style="margin:0">Count all the cash in the safe and enter both currencies, even if one is zero. The count becomes the month’s actual and the starting point for what follows.</p>
   </div>
   <div class="df"><button class="btn danger" id="c-delete" hidden>Delete</button><div class="spacer"></div><button class="btn" data-count="cancel">Cancel</button><button class="btn primary" id="c-save">Save count</button></div>
@@ -1621,6 +1621,38 @@ async function receiptPdfBase64(e,ref){   // Mac and Windows apps: save the offi
   return await native({cmd:"read",path:`${ui.month}/Zoho receipts/${nm}.pdf`,base64:true});
 }
 function zohoDialog(title,html){ $("#zr-title").textContent=title; $("#zr-body").innerHTML=html; if(!$("#zr-dlg").open) $("#zr-dlg").showModal(); }
+/* Compare one month's ZIPPY lines with what Zoho has now. Nothing is changed on either side. */
+function zohoDiff(lines,z,rate){
+  const cents=v=>Math.round(v*100)/100, byId=new Map((z.expenses||[]).map(x=>[x.id,x])), link=new Map((z.links||[]).map(x=>[x.entry_id,x.expense_id])), used=new Set(), rows=[];
+  const inUsd=(a,c)=>c==="USD"?a:rate?a/rate:null;
+  lines.forEach(l=>{ const id=link.get(l.id), x=id&&byId.get(id), row={ref:l.ref,date:l.date,desc:l.desc,mine:l,zoho:x||null,issues:[]};
+    if(!id) row.issues.push("Not sent to Zoho yet");
+    else if(!x) row.issues.push("Deleted or moved in Zoho");
+    else { used.add(id);
+      if(x.amount!=null&&cents(x.amount)!==cents(l.amount)) row.issues.push("Amount is different");
+      if(x.currency&&x.currency!==l.currency) row.issues.push("Currency is different");
+      if(x.date&&x.date!==l.date) row.issues.push("Date is different");
+      if(x.category&&l.category&&x.category.trim().toLowerCase()!==l.category.trim().toLowerCase()) row.issues.push("Category is different"); 
+      const mineUsd=inUsd(l.amount,l.currency); if(z.currency==="USD"&&x.base!=null&&mineUsd!=null&&Math.abs(x.base-mineUsd)>0.02&&!row.issues.length) row.issues.push("Exchange rate is different"); }
+    rows.push(row); });
+  (z.expenses||[]).filter(x=>!used.has(x.id)).forEach(x=>rows.push({ref:x.ref,date:x.date,desc:x.desc,mine:null,zoho:x,issues:["Only in Zoho"]}));
+  return {rows,bad:rows.filter(r=>r.issues.length),mine:cents(lines.reduce((t,l)=>t+(inUsd(l.amount,l.currency)||0),0)),zoho:z.currency==="USD"||!z.currency?z.total:null};
+}
+async function compareZoho(group){
+  if(ZC.busy) return; const m=ui.month, label=group==="personal"?"Personal report":"Safe report"; let p;
+  try{ p=zohoPayload(group,m); }catch(e){ toast(e.message,8000); return; }
+  ZC.busy=true; renderZohoDirect(); toast("Reading the report from Zoho…",60000);
+  try{
+    const z=await zfn("compare",{location_id:S.cloud.locId,month:m,group}); $$(".toast").forEach(x=>x.remove());
+    const title=`${label} · ${monthLabel(m)}`;
+    if(!z.sent){ zohoDialog(title,`<p style="margin-top:0">This report hasn’t been sent to Zoho yet, so there is nothing to compare.</p>`); return; }
+    if(z.deleted){ zohoDialog(title,`<p style="margin-top:0"><b>${esc(z.report_name)}</b> has been deleted in Zoho.</p>`); return; }
+    const d=zohoDiff(p?p.lines:[],z,rateFor(m).rate), amt=x=>x&&x.amount!=null?fmtM(x.amount,x.currency||"USD"):"–", gap=d.zoho==null?null:round(d.mine-d.zoho,"USD");
+    zohoDialog(title,`<table class="tbl" style="width:100%;margin-bottom:14px"><tbody><tr><td>ZIPPY total</td><td style="text-align:right"><b>${usd(d.mine)}</b></td></tr>${d.zoho==null?"":`<tr><td>Zoho total</td><td style="text-align:right"><b>${usd(d.zoho)}</b></td></tr><tr><td>Difference</td><td style="text-align:right"><b>${diffBadge(gap)}</b></td></tr>`}<tr><td>Status in Zoho</td><td style="text-align:right">${esc((z.status||"unknown").replace(/_/g," "))}</td></tr></tbody></table>
+      ${d.bad.length?`<p><b>${d.bad.length} line${d.bad.length===1?"":"s"} to look at</b>, ${d.rows.length-d.bad.length} match.</p><table class="tbl" style="width:100%"><thead><tr><th>Line</th><th style="text-align:right">ZIPPY</th><th style="text-align:right">Zoho</th><th>What’s different</th></tr></thead><tbody>${d.bad.map(r=>`<tr><td>${esc(r.date)}<br>${esc(r.desc||r.ref||"")}</td><td style="text-align:right">${amt(r.mine)}</td><td style="text-align:right">${amt(r.zoho)}</td><td>${r.issues.map(esc).join("<br>")}</td></tr>`).join("")}</tbody></table>`:`<p><b>All ${d.rows.length} lines match.</b></p>`}`);
+  }catch(e){ $$(".toast").forEach(x=>x.remove()); toast(e.message,8000); }
+  finally{ ZC.busy=false; renderZohoDirect(); }
+}
 async function sendToZoho(group){
   if(ZC.busy) return; const m=ui.month, label=group==="personal"?"personal":"safe";
   const st=await zohoStatus(true); if(!st||!st.connected){ toast(st&&st.error?st.error:"Connect Zoho first."); renderZohoDirect(); return; }
@@ -1678,7 +1710,7 @@ async function renderZohoDirect(){
   const busy=ZC.busy?" disabled":"";
   el.innerHTML=st.connected
     ? `<div class="conn"><span class="dot"></span><span>Connected to <b>${esc(st.org_name||"Zoho Expense")}</b>${st.connected_by?` <span class="hint">· by ${esc(st.connected_by)}</span>`:""}</span></div>
-       <button class="btn"${busy} data-zsend="personal">Send personal report</button><button class="btn primary"${busy} data-zsend="safe">Send safe report</button>${st.can_connect?`<button class="btn small" id="zh-disconnect" title="Disconnect Zoho">Disconnect</button>`:""}`
+       <button class="btn"${busy} data-zcompare="personal">Compare personal</button><button class="btn"${busy} data-zcompare="safe">Compare safe</button><button class="btn"${busy} data-zsend="personal">Send personal report</button><button class="btn primary"${busy} data-zsend="safe">Send safe report</button>${st.can_connect?`<button class="btn small" id="zh-disconnect" title="Disconnect Zoho">Disconnect</button>`:""}`
     : `<div class="conn"><span class="dot off"></span><span>Send reports and receipts straight to Zoho Expense.${st.can_connect?"":` <span class="hint">An admin connects it once for everyone.</span>`}</span></div>${st.can_connect?`<button class="btn primary" id="zh-connect">Connect Zoho</button>`:""}`;
   $("#zh-csv-help").hidden=!!st.connected;
 }
@@ -2577,6 +2609,7 @@ function bind(){
   $("#zh-settings").addEventListener("click",openZoho);
   $("#zh-direct").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
     if(b.dataset.zsend) sendToZoho(b.dataset.zsend);
+    if(b.dataset.zcompare) compareZoho(b.dataset.zcompare);
     if(b.id==="zh-connect") connectZoho();
     if(b.id==="zh-disconnect") disconnectZoho();
     if(b.id==="zh-retry"){ ZC.status=null; renderZohoDirect(); } });
