@@ -101,6 +101,8 @@ async function listAll(c: Conn, path: string, key: string[]): Promise<any[]> {
   }
   return out;
 }
+// Some organisations have no customers page at all; Zoho then answers "Invalid URL Passed". That is not an error to show.
+const customersOf = async (c: Conn) => { for (const p of ["/customers", "/contacts"]) try { return await listAll(c, p, ["customers", "contacts"]); } catch (e) { if (!/invalid url/i.test((e as Error).message)) throw e; } return []; };
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
 
 async function lookups(c: Conn) {
@@ -111,7 +113,7 @@ async function lookups(c: Conn) {
   let curs = await safe("currencies", () => listAll(c, "/settings/currencies", ["currencies"]));
   if (!curs.length) curs = await safe("currencies", () => listAll(c, "/currencies", ["currencies"]));
   const currencies = curs.map((x) => ({ id: String(x.currency_id), code: String(x.currency_code) }));
-  const customers = (await safe("customers", () => listAll(c, "/customers", ["customers", "contacts"])))
+  const customers = (await safe("customers", () => customersOf(c)))
     .map((x) => ({ id: String(x.customer_id ?? x.contact_id), name: String(x.customer_name ?? x.contact_name ?? x.display_name ?? "") }));
   const projects = (await safe("projects", () => listAll(c, "/projects", ["projects"])))
     .map((x) => ({ id: String(x.project_id), name: String(x.project_name) }));
@@ -274,7 +276,7 @@ async function everything(m: Member) {
   const [reports, expenses, cats, curs, customers, projects] = await Promise.all([
     get("reports", () => listAll(c, "/expensereports", ["expense_reports"])), get("expenses", () => listAll(c, "/expenses", ["expenses"])),
     get("categories", () => listAll(c, "/expensecategories", ["expense_accounts", "expense_categories", "categories"])), get("currencies", () => listAll(c, "/settings/currencies", ["currencies"])),
-    get("customers", () => listAll(c, "/customers", ["customers", "contacts"])), get("projects", () => listAll(c, "/projects", ["projects"]))]);
+    get("customers", () => customersOf(c)), get("projects", () => listAll(c, "/projects", ["projects"]))]);
   const [advances, trips, users] = all ? await Promise.all([get("advances", () => listAll(c, "/advancepayments", ["advance_payments"])), get("trips", () => listAll(c, "/trips", ["trips"])), get("people", () => listAll(c, "/users", ["users"]))]) : [[], [], []];
   // The reports ZIPPY sent, in full: only a report's own page gives every line with its category.
   const ids = new Set(known.map((x) => str(x.report_id))), detail: any[] = [], queue = [...known].sort((a, b) => str(b.month).localeCompare(str(a.month))).slice(0, 48);

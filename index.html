@@ -302,6 +302,7 @@ body.native .web-only{display:none}
 }
 @media (max-width:1050px){.rc-card{grid-template-columns:1fr}}
 .sidebar__loc:has(select[hidden]){display:none}
+#cloud-btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important}
 
 
 /* ── Page heads: title left, actions right, like Lavaflo ── */
@@ -438,6 +439,8 @@ h3.sec,main section>h3{font-size:18px;font-weight:700;letter-spacing:-.02em;marg
 @media (max-width:860px){.set-grid{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:1fr 1fr;gap:12px}.tiles b{font-size:22px}.twin{grid-template-columns:minmax(0,1fr) auto}.twin .two{grid-column:1/-1;grid-row:2}.look>div{flex-wrap:wrap}}
 .stack>.bulk{margin:0}.t tbody:has(+tfoot) tr:last-child>*{padding-bottom:13px}#zh-direct{margin-top:14px;padding-top:0;border:0}.acct b{font-size:inherit}.acct>div:first-child b{font-size:16px}
 #yr-body .pair2{align-items:start}
+@media(min-width:861px) and (max-height:860px){.sidebar nav.tabs button,.sidebar .navbtn{min-height:32px!important;height:32px;padding-top:0!important;padding-bottom:0!important;font-size:14px}.sidebar .sidebar__section{padding:9px 12px 2px;font-size:11.5px}.sidebar__top{padding:6px 10px 2px}.sidebar__foot{padding:4px 10px;gap:0}}
+@media(min-width:861px) and (max-height:660px){.sidebar nav.tabs button,.sidebar .navbtn{min-height:28px!important;height:28px;font-size:13.5px}.sidebar .sidebar__section{font-size:0;padding:0;height:1px;margin:5px 12px;background:var(--line)}}
 </style>
 <style id="page-style"></style>
 </head>
@@ -449,7 +452,7 @@ h3.sec,main section>h3{font-size:18px;font-weight:700;letter-spacing:-.02em;marg
   <p class="hint" style="margin:0">Joining for the first time? Open the invite link you were sent.</p></form></div>
 <div class="app">
 <aside class="sidebar">
-  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v2.7</span><span id="org-short"></span></div></div>
+  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.1</span><span id="org-short"></span></div></div>
   <div class="sidebar__loc"><select id="loc-select" class="locsel" hidden aria-label="Location"></select></div>
   <nav class="tabs" role="tablist" aria-label="Main">
     <button role="tab" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Today</button>
@@ -674,7 +677,7 @@ h3.sec,main section>h3{font-size:18px;font-weight:700;letter-spacing:-.02em;marg
 
 <!-- GRAPHS -->
 <section id="tab-graphs" hidden>
-  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:16px"><div><h2>Graphs</h2><p class="sub" style="margin:0">In US dollars at each month’s own rate.</p></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:16px"><div><h2>Graphs</h2><p class="sub" id="g-sub" style="margin:0">In US dollars at each month’s own rate.</p></div>
     <div class="seg" id="g-range"><button data-g="1">This month</button><button data-g="6">6 months</button><button data-g="12">12 months</button><button data-g="0">Everything</button></div></div>
   <div id="g-body"></div>
 </section>
@@ -700,7 +703,7 @@ h3.sec,main section>h3{font-size:18px;font-weight:700;letter-spacing:-.02em;marg
         <div class="row"><button class="btn" id="sig-clear">Clear</button><button class="btn" id="sig-upload-btn">Upload a photo</button><input type="file" id="sig-upload" accept="image/*" hidden><div class="spacer"></div><button class="btn primary" id="sig-save">Save signature</button></div><span class="hint">Sign with a finger, mouse or trackpad, or upload a photo of a signature on white paper.</span></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Zoho</h3><p class="hint" id="set-zoho">Category matching, report names and the connection.</p></div><button class="btn" data-go="zoho">Open Zoho</button></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Backup file</h3><p class="hint">A copy of this location’s books to keep on your computer.</p></div><div class="row"><button class="btn not-hosted" id="backup-load">Open a backup</button><button class="btn" id="backup-save">Save a backup</button><input type="file" id="backup-file" accept=".json" hidden></div></div></div>
-    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.0</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
+    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.1</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
     <p class="hint" style="text-align:center;margin:0">ZIPPY <span class="ver"></span></p>
   </div>
 </section>
@@ -812,7 +815,7 @@ const DEFAULT_SETTINGS = {
   remMonth:"1", remCount:"5", remReport:"5", remFile:"5", filing:"Original filed, Copy stored"   // monthly count on the 1st, weekly count and report on Friday
 };
 
-const APP_VERSION = "3.0";
+const APP_VERSION = "3.1";
 const UPDATE_REPO = "__UPDATE_REPO__";   // filled in by the GitHub build, e.g. "you/zip-receipt"
 let S = { settings:{...DEFAULT_SETTINGS}, entries:[], sources:[], books:{}, counts:[], monthRates:{}, opening:null, viewMonth:"" };
 const ui = { tab:"import", entFilter:"all", entSearch:"", entSource:"", rcFilter:"all", rcGroup:"safe", month:"" };
@@ -1292,7 +1295,7 @@ const HOSTED=!!window.ZIPPY_SERVER;   // opened from ZIPPY's own server: one add
 const role=()=>CL.on?S.cloud.me.role:"admin", canBook=()=>["admin","bookkeeper"].includes(role());
 const numbersLocked=e=>HOSTED&&role()==="bookkeeper"&&!!(S.cloud.synced||{})[e.id];   // bookkeepers add; only admins change what is saved
 const CL={ get on(){ return !!(S.cloud&&S.cloud.sess&&S.cloud.me&&S.cloud.org); } };
-const SHARED_SETTINGS=["orgName","orgEmail","receiptTitle","statement","verifier","signatures","useSignatures","phoneUrl","defaultCurrency","remMonth","remCount","remReport","remFile","filing","currencies"];
+const SHARED_SETTINGS=["orgName","orgEmail","receiptTitle","statement","verifier","signatures","useSignatures","phoneUrl","defaultCurrency","remMonth","remCount","remReport","remFile","filing","currencies","zohoDone"];
 function locName(id){ const l=(S.cloud?.locations||[]).find(x=>x.id===(id||S.cloud?.locId)); return l?l.name:""; }
 function friendly(m){ m=String(m||"");
   if(/Invalid login credentials/i.test(m)) return "Wrong email or password.";
@@ -1343,7 +1346,7 @@ function applyWho(w){
   if(!w||!w.member){ const name=c.org?.name||"the organisation"; c.me=null; c.sess=null; save(); renderCloud(); toast(`Your login is no longer active in ${name}. Ask an admin.`,8000); return false; }
   c.me=w.member; c.org=w.org; c.locations=w.locations||[]; c.people=w.people||[];
   if(!c.locId||!c.locations.some(l=>l.id===c.locId)) c.locId=c.locations[0]?.id||null;
-  const shared=(w.org&&w.org.settings)||{}; SHARED_SETTINGS.forEach(k=>{ if(shared[k]!==undefined) S.settings[k]=shared[k]; });
+  const shared=(w.org&&w.org.settings)||{}; if(!(c.settingsTouched&&c.me.role==="admin")) SHARED_SETTINGS.forEach(k=>{ if(shared[k]!==undefined) S.settings[k]=shared[k]; });
   S.settings.me=w.member.name; c.orgSettingsHash=JSON.stringify(sharedSettings());
   return true;
 }
@@ -1643,7 +1646,18 @@ const zCatKey=e=>((e.rc&&e.rc.category)||"").trim()||(e.type==="salary"?"(salary
 function zCat(e){ const z=zs();
   if(z.catMode==="blank") return "";
   if(z.catMode==="placeholder") return z.catPlaceholder||"";
-  return z.cats[zCatKey(e)]||(((e.rc&&e.rc.category)||"").trim())||(e.type==="salary"?"Salaries":""); }
+  return z.cats[zCatKey(e)]||zohoLearned()[zCatKey(e).toLowerCase()]||(((e.rc&&e.rc.category)||"").trim())||(e.type==="salary"?"Salaries":""); }
+/* The same thing often has two names ("Maintenance" here, "Housing Repair/Maintenance" in Zoho). Lines already filed show which
+   names belong together: the usual one, seen at least twice, or once when the names share a word. Anything else stays a question. */
+function zohoLearned(){
+  const Z=typeof ZC==="undefined"?null:ZC.all; if(!Z) return {}; if(Z.learned) return Z.learned;
+  const names=new Map(Z.categories.map(c=>[c.trim().toLowerCase(),c])), exp=new Map(Z.sent.flatMap(r=>r.expenses.map(x=>[x.id,x]))), ent=new Map(S.entries.map(e=>[e.id,e])), seen={}, out={};
+  const words=t=>t.toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3).map(w=>w.replace(/ies$/,"y").replace(/s$/,""));
+  Z.links.forEach(l=>{ const e=ent.get(l.entry_id), x=exp.get(l.expense_id); if(!e||!x||!x.category) return; const k=zCatKey(e).toLowerCase(); if(k[0]==="("||names.has(k)) return; (seen[k]=seen[k]||{})[x.category]=(seen[k][x.category]||0)+1; });
+  Object.entries(seen).forEach(([k,o])=>{ const all=Object.values(o).reduce((a,b)=>a+b,0), [name,n]=Object.entries(o).sort((a,b)=>b[1]-a[1])[0]; if(n/all<.6) return;
+    if(n>1||words(k).some(w=>words(name).includes(w))) out[k]=names.get(name.trim().toLowerCase())||name; });
+  return Z.learned=out;
+}
 function zohoLines(group, m){
   m=m||ui.month; const z=zs();
   return sorted(S.entries.filter(e=>inMonth(e.date,m)&&e.type!=="skip"&&(
@@ -1739,11 +1753,12 @@ function zohoDiff(lines,z,rates){
     if(!id) row.issues.push("Not sent to Zoho yet");
     else if(!x) row.issues.push("Deleted or moved in Zoho");
     else { used.add(id);
-      if(x.amount!=null&&cents(x.amount)!==cents(l.amount)) row.issues.push("Amount is different");
+      if(x.amount!=null&&cents(x.amount)!==cents(l.amount)&&!(l.currency==="IQD"&&Math.abs(x.amount-l.amount)<1)) row.issues.push("Amount is different");
       if(x.currency&&x.currency!==l.currency) row.issues.push("Currency is different");
       if(x.date&&x.date!==l.date) row.issues.push("Date is different");
-      if(x.category&&l.category&&x.category.trim().toLowerCase()!==l.category.trim().toLowerCase()) row.issues.push("Category is different"); 
-      const mineUsd=inUsd(l.amount,l.currency); if(z.currency==="USD"&&x.base!=null&&mineUsd!=null&&Math.abs(x.base-mineUsd)>0.02&&!row.issues.length) row.issues.push("Exchange rate is different"); }
+      if(x.category&&l.category&&x.category.trim().toLowerCase()!==l.category.trim().toLowerCase()) row.issues.push("Category is different");
+      else if(x.category&&!l.category) row.issues.push("No category in ZIPPY");
+      const mineUsd=inUsd(l.amount,l.currency); if(z.currency==="USD"&&x.base!=null&&mineUsd!=null&&Math.abs(x.base-mineUsd)>Math.max(.02,mineUsd*.0005)&&!row.issues.length) row.issues.push("Exchange rate is different"); }
     rows.push(row); });
   (z.expenses||[]).filter(x=>!used.has(x.id)).forEach(x=>rows.push({ref:x.ref,date:x.date,desc:x.desc,mine:null,zoho:x,issues:["Only in Zoho"]}));
   return {rows,bad:rows.filter(r=>r.issues.length),mine:cents(lines.reduce((t,l)=>t+(inUsd(l.amount,l.currency)||0),0)),zoho:z.currency==="USD"||!z.currency?z.total:null};
@@ -2378,6 +2393,7 @@ function lockScreen(){ if(!HOSTED||role()!=="bookkeeper") return;
 
 /* ---------- graphs ---------- */
 const gRange=()=>S.gRange??6;
+const gEnd=()=>gRange()===1?ui.month:([...dataMonths()].filter(m=>m<=thisMonth()).sort().pop()||ui.month);
 function niceMax(v){ if(v<=0) return 1; const p=10**Math.floor(Math.log10(v)); return [1,2,2.5,5,10].map(x=>x*p).find(x=>x>=v); }
 const gAxis=v=>Math.abs(v)>=10000?"$"+(+(v/1000).toFixed(1))+"K":(v<0?"−$":"$")+Math.abs(Math.round(v)).toLocaleString("en-US");
 const gTable=(head,rows)=>`<details><summary>Show the numbers</summary><div class="tablewrap" style="margin-top:8px"><table class="data" style="min-width:0"><thead><tr>${head.map((h,i)=>`<th${i?' class="num"':""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(x=>`<tr>${x.map((c,i)=>`<td${i?' class="num"':""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
@@ -2399,7 +2415,7 @@ const gW=()=>Math.max(340,Math.min(1000,(innerWidth<=860?innerWidth-70:ui.tab===
 function gLine(pts){   // [{d,v}] by day
   const W=gW(),H=240,L=56,B=26,T=14, day=d=>Date.parse(d+"T12:00:00Z")/864e5, x0=day(pts[0].d), x1=Math.max(day(pts[pts.length-1].d),x0+1), hi=niceMax(Math.max(...pts.map(p=>p.v),0)), lowest=Math.min(...pts.map(p=>p.v),0), lo=lowest<0?-niceMax(-lowest):0;
   const x=d=>L+(W-L-70)*(day(d)-x0)/(x1-x0), y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo)); let path=`M${x(pts[0].d)} ${y(pts[0].v)}`; pts.slice(1).forEach(p=>path+=`H${x(p.d)}V${y(p.v)}`);
-  const last=pts[pts.length-1], short=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}), ticks=[...new Set([lo,0,hi/2,hi])], n=Math.min(W<600?3:5,pts.length), lab=[...Array(n)].map((_,i)=>x0+(x1-x0)*i/Math.max(1,n-1));
+  const last=pts[pts.length-1], short=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}), ticks=[...new Set([lo,0,hi/2,hi])].filter(t=>t!==lo||!lo||y(lo)-y(0)>14), n=Math.min(W<600?3:5,pts.length), lab=[...Array(n)].map((_,i)=>x0+(x1-x0)*i/Math.max(1,n-1));
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cash in the safe, day by day">${ticks.map(t=>`<line x1="${L}" x2="${W-70}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line${t===0?"-strong":""})"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${gAxis(t)}</text>`).join("")}${lab.map(d=>`<text x="${L+(W-L-70)*(d-x0)/(x1-x0)}" y="${H-6}" text-anchor="middle">${short(new Date(d*864e5).toISOString().slice(0,10))}</text>`).join("")}
     <path d="${path}V${y(0)}H${x(pts[0].d)}z" fill="var(--c1)" fill-opacity=".1"/><path d="${path}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(last.d)}" cy="${y(last.v)}" r="5" fill="var(--c1)" stroke="var(--panel)" stroke-width="2"/><text class="v" x="${x(last.d)+10}" y="${y(last.v)+4}">${gAxis(last.v)}</text>
     ${pts.map((p,i)=>{ const a=i?(x(pts[i-1].d)+x(p.d))/2:L, b=i<pts.length-1?(x(p.d)+x(pts[i+1].d))/2:W-70; return `<rect class="g-hit" tabindex="0" x="${a}" y="${T}" width="${Math.max(1,b-a)}" height="${H-T-B}" data-tip="${esc(niceDate(p.d)+"\n"+usd(round(p.v,"USD"))+(p.c?"\nSafe counted":""))}"/>`; }).join("")}</svg>`;
@@ -2417,7 +2433,7 @@ function graphData(end=ui.month,n=gRange()){
 }
 function renderGraphs(){
   $$("#g-range button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.g===gRange())));
-  const g=graphData(), box=$("#g-body"); if(!g.ok.length){ box.innerHTML=`<div class="panel empty">Nothing to draw yet.${g.skipped.length?" Enter the exchange rate on the Books tab first.":""}</div>`; return; }
+  const g=graphData(gEnd()), box=$("#g-body"); { const k=g.ok.map(x=>x.m), n=gRange(); $("#g-sub").textContent=!k.length?"":(k.length>1?`${monthLabel(k[0])} to ${monthLabel(k[k.length-1])}`:monthLabel(k[0]))+(n>1&&k.length<n?`. The books have ${k.length} month${k.length===1?"":"s"} so far`:"")+". In US dollars at each month’s own rate."; } if(!g.ok.length){ box.innerHTML=`<div class="panel empty">Nothing to draw yet.${g.skipped.length?" Enter the exchange rate on the Books tab first.":""}</div>`; return; }
   const sum=k=>round(g.ok.reduce((t,x)=>t+x.u[k],0),"USD"), lab=g.ok.map(x=>monthLabel(x.m).slice(0,3)+(g.ok.length>12?" "+x.m.slice(2,4):"")), last=g.ok[g.ok.length-1], money=v=>usd(round(v,"USD"));
   const top=g.cats.slice(0,10), rest=g.cats.slice(10); if(rest.length) top.push({n:`Other (${rest.length})`,v:rest.reduce((t,x)=>t+x.v,0),c:rest.reduce((t,x)=>t+x.c,0)});
   const people=peopleBalances(last.m).map(x=>({n:x.p.name,v:x.u.end,more:x.u.end<0?"HOH owes them":"Advance they still hold"})).filter(x=>Math.abs(x.v)>.005).sort((a,b)=>b.v-a.v);
@@ -2442,10 +2458,19 @@ function zohoMonths(){
   const loc=S.cloud.locId, Z=ZC.all, sent=Z.sent.filter(x=>x.location_id===loc), months=[...new Set([...dataMonths().filter(m=>["safe","personal"].some(g=>zohoLines(g,m).length)),...sent.map(x=>x.month)])].sort(), out=[];
   months.forEach(m=>["safe","personal"].forEach(g=>{ const R=sent.find(x=>x.month===m&&x.grp===g); let p=null, need=false; try{ p=zohoPayload(g,m); }catch(e){ need=true; } if(!p&&!R&&!need) return;
     const live=R&&!R.deleted, d=zohoDiff(p?p.lines:[],{expenses:live?R.expenses:[],links:live?Z.links.filter(x=>String(x.report_id)===R.id):[],total:live?R.total:0,currency:live?R.currency||"USD":"USD"},ratesFor(m));
-    if(live) d.rows.forEach(x=>{ if(x.mine&&x.zoho){ const e=S.entries.find(y=>y.id===x.mine.id); x.noReceipt=!!e&&!x.zoho.receipt&&!!(e.photoPath||e.receipt); } });
-    out.push({m,g,R,live,need,p,d,mine:d.mine,zoho:live?(R.total??0):0,status:R?R.deleted?"deleted in Zoho":R.status:"not sent",bad:live?d.bad.length:0,n:d.rows.length}); }));
+    if(live) d.rows.forEach(x=>{ if(x.mine&&x.zoho){ const e=S.entries.find(y=>y.id===x.mine.id); x.noReceipt=!!e&&!x.zoho.receipt&&!!(e.photoPath||e.receipt); x.lostPhoto=x.noReceipt&&!!e.photoPath; } });
+    const done=S.settings.zohoDone||{}; d.rows.forEach(r=>{ if(!live) return; if(r.lostPhoto) r.issues.push("No receipt in Zoho"); if(!r.issues.length) return; r.key=R.id+":"+(r.mine?r.mine.id:"z"+r.zoho.id); r.sig=zSig(r); r.closed=!!(done[r.key]&&done[r.key].s===r.sig); r.open=!r.closed; });
+    if(live){ d.bad=d.rows.filter(r=>r.open); }
+    out.push({m,g,R,live,need,p,d,closed:d.rows.filter(r=>r.closed).length,mine:d.mine,zoho:live?(R.total??0):0,status:R?R.deleted?"deleted in Zoho":R.status:"not sent",bad:live?d.bad.length:0,n:d.rows.length}); }));
   return out;
 }
+const zSig=r=>[...r.issues].sort().join("+")+"|"+[r.mine,r.zoho].map(x=>x?[x.amount,x.currency,x.category].join(","):"-").join("|");   // if any of this changes, a closed line opens again
+const zCanClose=()=>role()==="admin";
+function zohoClose(rows,on){
+  const d={...(S.settings.zohoDone||{})}; rows.forEach(r=>{ if(on) d[r.key]={s:r.sig,by:S.settings.me||"",at:today()}; else delete d[r.key]; });
+  S.settings.zohoDone=d; S.cloud.settingsTouched=true; save(); const y=scrollY; renderZohoPage(); scrollTo(0,y); syncNow();
+}
+const zGapOf=(r,m)=>round((r.mine?(r.mine.currency==="USD"?r.mine.amount:r.mine.amount*r.mine.rate):0)-zUsd(r.zoho,m),"USD");
 const zUsd=(x,m)=>{ if(!x) return 0; if(x.base!=null) return x.base; const r=ratesFor(m)[x.currency]; return r?x.amount/r:0; };
 const zLabel=x=>`${monthLabel(x.m)}${x.g==="personal"?", personal":""}`;
 async function renderZohoPage(force){
@@ -2454,7 +2479,7 @@ async function renderZohoPage(force){
   if(!ZC.all||force===true){ if(!ZC.all) box.innerHTML=`<div class="card"><p class="hint" style="margin:0">Reading everything from Zoho…</p></div>`; $("#zp-refresh").textContent="Reading…";
     try{ await loadZoho(true); }catch(e){ $("#zp-refresh").textContent="Refresh"; const keys=/app keys/.test(e.message); if(ui.tab==="zoho"&&!ZC.all) box.innerHTML=keys?`<div class="card"><h3>What you’ll see here</h3><p class="hint" style="margin:6px 0 0">Every Zoho report beside ZIPPY’s own totals, graphs of the two together, each line checked for amount, date, currency, category and receipt, plus advances, trips, approvals and people. It fills in as soon as the two app keys are on the server.</p></div>`:`<div class="card"><p style="margin:0">${esc(e.message)}</p></div>`; return; }
     $("#zp-refresh").textContent="Refresh"; if(ui.tab!=="zoho") return; }
-  const Z=ZC.all, L=zohoMonths(), live=L.filter(x=>x.live), m=ui.month, sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0), gap=round(sum(live,x=>x.mine-x.zoho),"USD"), bad=sum(live,x=>x.bad), notSent=L.filter(x=>!x.live&&x.mine>0), here=L.filter(x=>x.m===m);
+  const Z=ZC.all, L=zohoMonths(), live=L.filter(x=>x.live), m=ui.month, sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0), gap=round(sum(live,x=>x.mine-x.zoho),"USD"), bad=sum(live,x=>x.bad), notSent=L.filter(x=>!x.live&&x.mine>0), openGap=round(sum(live,x=>sum(x.d.rows.filter(r=>r.open),r=>zGapOf(r,x.m))),"USD"), here=L.filter(x=>x.m===m);
   $("#c-zoho").hidden=!bad; $("#c-zoho").textContent=bad||"";
   $("#zp-sub").textContent=`${Z.org||"Zoho Expense"}, read ${new Date(Z.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}. Each line is checked against ZIPPY.`;
   const months=[...new Set(L.map(x=>x.m))].slice(-12), by=(f)=>months.map(k=>round(sum(L.filter(x=>x.m===k),f),"USD"));
@@ -2466,24 +2491,37 @@ async function renderZohoPage(force){
   const table=(head,rows)=>`<div class="scroll"><table class="t"><thead><tr>${head.map(h=>`<th${h[0]===">"?' class="r"':""}>${h.replace(/^>/,"")}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   const more=(t,n,body)=>`<details class="card bulk"><summary>${t} <span class="hint" style="margin-left:8px">${n}</span></summary>${n?body:`<p class="hint">Nothing in Zoho.</p>`}</details>`;
   box.innerHTML=`
-    <div class="tiles">${[["In ZIPPY, for the reports sent",usd(round(sum(live,x=>x.mine),"USD"))],["In Zoho",usd(round(sum(live,x=>x.zoho),"USD"))],["Difference",Math.abs(gap)<.02?"None":usd(Math.abs(gap)),Math.abs(gap)<.02?"in":"out"],["Lines to look at",String(bad),bad?"out":"in"],["Months not sent",String(new Set(notSent.map(x=>x.m)).size)]].map(([a,b,c])=>`<div class="card"><span>${a}</span><b class="${c||""}">${b}</b></div>`).join("")}</div>
+    <div class="tiles">${[["In ZIPPY, for the reports sent",usd(round(sum(live,x=>x.mine),"USD"))],["In Zoho",usd(round(sum(live,x=>x.zoho),"USD"))],["Open difference",Math.abs(openGap)<1?"None":usd(Math.abs(openGap)),Math.abs(openGap)<1?"in":"out"],["Open lines",String(bad),bad?"out":"in"],["Months not sent",String(new Set(notSent.map(x=>x.m)).size)]].map(([a,b,c])=>`<div class="card"><span>${a}</span><b class="${c||""}">${b}</b></div>`).join("")}</div>
     ${Z.missing.length?`<div class="card"><h3>Not everything could be read</h3><p class="hint" style="margin:6px 0 0">${Z.missing.map(x=>`${esc(zNice(x.what))}: ${esc(x.why)}`).join("<br>")}</p></div>`:""}
     <div class="pair2"><section class="card"><h3>Month by month</h3>${gKey(["ZIPPY","Zoho"])}${months.length?gColumns(months.map(k=>monthLabel(k).slice(0,3)),[{n:"ZIPPY",v:by(x=>x.mine),f:usd},{n:"Zoho",v:by(x=>x.zoho),f:usd}],gAxis):`<p class="hint">Nothing yet.</p>`}</section>
       <section class="card"><h3>By category</h3>${gKey(["ZIPPY","Zoho"])}<div style="margin-top:8px">${cats.map(c=>{ const d=round(c.a-c.b,"USD"); return `<div class="twin"><span>${esc(c.n)}</span><span class="two"><i style="width:${c.a/topc*100}%"></i><i style="width:${c.b/topc*100}%"></i></span><span><b>${usd(round(c.a,"USD"))}</b><br><span class="${Math.abs(d)<.02?"hint":"out"}">${Math.abs(d)<.02?"same in Zoho":"Zoho "+usd(round(c.b,"USD"))}</span></span></div>`; }).join("")||`<p class="hint">Nothing sent yet.</p>`}</div></section></div>
-    <section class="card"><h3>Each report</h3><p class="hint" style="margin:4px 0 0">Pick a month to see its lines.</p>${table(["Report","Status",">ZIPPY",">Zoho",">Difference",">Lines that match",""],[...L].reverse().map(x=>{ const d=round(x.mine-x.zoho,"USD"); return `<tr><th><button class="link" data-zmonth="${x.m}">${zLabel(x)}</button></th><td>${zTag(x.status)}</td><td class="r">${x.need?"Needs rate":usd(x.mine)}</td><td class="r">${x.live?zMoney(x.R.total,x.R.currency||"USD"):"–"}</td><td class="r">${!x.live?"–":Math.abs(d)<.02?`<span class="tag ok">Same</span>`:`<span class="tag warn">${usd(Math.abs(d))} ${d>0?"less":"more"} in Zoho</span>`}</td><td class="r">${x.live?`${x.n-x.bad} of ${x.n}`:"–"}</td><td class="r">${x.live?act(x.R):""}</td></tr>`; }))}</section>
+    ${zohoGapCard(live)}
+    <section class="card"><h3>Each report</h3><p class="hint" style="margin:4px 0 0">Pick a month to see its lines.</p>${table(["Report","Status",">ZIPPY",">Zoho",">Difference",">Lines",""],[...L].reverse().map(x=>{ const d=round(x.mine-x.zoho,"USD"); return `<tr><th><button class="link" data-zmonth="${x.m}">${zLabel(x)}</button></th><td>${zTag(x.status)}</td><td class="r">${x.need?"Needs rate":usd(x.mine)}</td><td class="r">${x.live?zMoney(x.R.total,x.R.currency||"USD"):"–"}</td><td class="r">${!x.live?"–":Math.abs(d)<.02?`<span class="tag ok">Same</span>`:`<span class="tag${x.bad?" warn":""}">${usd(Math.abs(d))} ${d>0?"less":"more"} in Zoho</span>`}</td><td class="r">${x.live?(x.bad?`<span class="tag warn">${x.bad} open</span>`:`<span class="tag ok">${x.closed?"Closed":"All match"}</span>`):"–"}</td><td class="r">${x.live?act(x.R):""}</td></tr>`; }))}</section>
     ${here.map(x=>zohoLinesCard(x)).join("")||`<section class="card"><h3>${monthLabel(m)}</h3><p class="hint" style="margin:6px 0 0">No expenses for Zoho this month.</p></section>`}
+    ${zohoHistoryCard(Z)}
     ${more("All reports in Zoho",Z.reports.length,table(["Report","Status",">Total",">To reimburse","Submitted","Approved","Approver",""],Z.reports.map(x=>`<tr><th>${esc(x.name)}<span class="hint">${esc([x.number,x.submitter,x.zippy?"sent from ZIPPY":""].filter(Boolean).join(", "))}</span>${x.policy?`<span class="why">Breaks a Zoho policy</span>`:""}${x.uncategorized?`<span class="why">${x.uncategorized} without a category</span>`:""}</th><td>${zTag(x.status)}</td><td class="r">${zMoney(x.total,x.currency||"USD")}</td><td class="r">${zMoney(x.to_reimburse??x.reimbursable,x.currency||"USD")}</td><td>${shortDate(x.submitted.slice(0,10))}</td><td>${shortDate(x.approved.slice(0,10))}</td><td>${esc(x.approver)}</td><td class="r">${act(x)}</td></tr>`)))}
-    ${more("Every expense in Zoho",Z.expenses.length,`${loose.length?`<p class="why">${loose.length} of these ${loose.length===1?"isn’t":"aren’t"} on any report.</p>`:""}`+table(["Expense","Date","Report","Status","Receipt",">Amount"],Z.expenses.slice(0,400).map(x=>`<tr><th>${esc(x.desc||x.merchant||"Expense")}<span class="hint">${esc([x.category,x.ref,x.by].filter(Boolean).join(", "))}</span></th><td>${shortDate(x.date)}</td><td>${esc(x.report||"Not on a report")}</td><td>${zTag(x.status)}</td><td>${x.receipt?`<span class="tag ok">Attached</span>`:`<span class="tag warn">None</span>`}</td><td class="r">${zMoney(x.amount,x.currency||"USD")}${x.currency&&x.currency!=="USD"&&x.base!=null?`<span class="hint">${usd(x.base)}</span>`:""}</td></tr>`))+(Z.expenses.length>400?`<p class="hint">Showing the newest 400.</p>`:""))}
+    ${more("Every expense in Zoho",Z.expenses.length,`${loose.length?`<p class="why">${loose.length} of these ${loose.length===1?"isn’t":"aren’t"} on any report.</p>`:""}`+table(["Expense","Date","Report","Status","Receipt",">Amount"],Z.expenses.map(x=>`<tr><th>${esc(x.desc||x.merchant||"Expense")}<span class="hint">${esc([x.category,x.ref,x.by].filter(Boolean).join(", "))}</span></th><td>${shortDate(x.date)}</td><td>${esc(x.report||"Not on a report")}</td><td>${zTag(x.status)}</td><td>${x.receipt?`<span class="tag ok">Attached</span>`:`<span class="tag warn">None</span>`}</td><td class="r">${zMoney(x.amount,x.currency||"USD")}${x.currency&&x.currency!=="USD"&&x.base!=null?`<span class="hint">${usd(x.base)}</span>`:""}</td></tr>`))+(Z.expenses.length>400?`<p class="hint">Showing the newest 400.</p>`:""))}
     ${Z.can_approve?more("Advances in Zoho",Z.advances.length,table(["Who","Date","Status","Report",">Amount"],Z.advances.map(x=>`<tr><th>${esc(x.who||x.ref)}<span class="hint">${esc(x.note)}</span></th><td>${shortDate(x.date)}</td><td>${zTag(x.status)}</td><td>${esc(x.report)}</td><td class="r">${zMoney(x.amount,x.currency||"USD")}</td></tr>`)))+more("Trips",Z.trips.length,table(["Trip","Who","From","To","Status"],Z.trips.map(x=>`<tr><th>${esc(x.name)}<span class="hint">${esc(x.why)}</span></th><td>${esc(x.who)}</td><td>${shortDate(x.start)}</td><td>${shortDate(x.end)}</td><td>${zTag(x.status)}</td></tr>`)))+more("People in Zoho",Z.users.length,table(["Name","Role","Status","Approver"],Z.users.map(x=>`<tr><th>${esc(x.name)}<span class="hint">${esc(x.email)}</span></th><td>${esc(x.role)}</td><td>${esc(zNice(x.status))}</td><td>${esc(x.approver)}</td></tr>`))):""}
     ${zohoSetupCard(Z)}`;
 }
+function zohoGapCard(live){
+  const rows=live.flatMap(x=>x.d.rows.filter(r=>r.open).map(r=>({r,x,v:zGapOf(r,x.m)}))).filter(o=>Math.abs(o.v)>=1).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)); if(!rows.length) return "";
+  return `<section class="card"><h3>What makes up the difference</h3><div class="look">${rows.slice(0,12).map(({r,x,v})=>`<div><div><b>${esc(r.desc||r.ref)}, ${usd(Math.abs(v))} ${v>0?"less":"more"} in Zoho</b><p>${esc([niceDate(r.date),zLabel(x),r.issues.join(", ")].join(". "))}.</p></div>${zCanClose()?`<button class="lnk" data-zclose="${esc(r.key)}">Ignore</button>`:`<button class="lnk" data-zmonth="${x.m}">Open</button>`}</div>`).join("")}</div>${rows.length>12?`<p class="hint">And ${rows.length-12} smaller ones.</p>`:""}</section>`;
+}
+function zohoHistoryCard(Z){   // everything in Zoho, also from before ZIPPY
+  const ex=Z.expenses.filter(x=>x.date), by={}, cat={}; if(!Z.can_approve||!ex.length) return "";
+  ex.forEach(x=>{ const v=zUsd(x,x.date.slice(0,7)), c=(x.category||"").trim()||"No category"; by[x.date.slice(0,7)]=(by[x.date.slice(0,7)]||0)+v; cat[c]=(cat[c]||0)+v; });
+  const ks=Object.keys(by).sort(), ms=[]; for(let m=ks[0];m<=ks[ks.length-1]&&ms.length<240;m=addMonths(m,1)) ms.push(m); const show=ms.slice(-24), tot=Object.values(by).reduce((a,b)=>a+b,0), top=Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,12), mx=top[0][1]||1, yrs=[...new Set(ks.map(k=>k.slice(0,4)))];
+  return `<div class="pair2"><section class="card"><h3>All of Zoho, since ${monthLabel(ks[0])}</h3><p class="hint" style="margin:4px 0 0">${ex.length} expenses, ${usd(round(tot,"USD"))}${ms.length>24?". The graph shows the last 24 months":""}.</p>${gColumns(show.map(m=>monthLabel(m).slice(0,3)+" "+m.slice(2,4)),[{n:"In Zoho",v:show.map(m=>by[m]||0),f:v=>usd(round(v,"USD"))}],gAxis)}${yrs.map(y=>`<div class="ln"><span>${y}</span><b>${usd(round(ks.filter(k=>k.slice(0,4)===y).reduce((t,k)=>t+by[k],0),"USD"))}</b></div>`).join("")}</section>
+    <section class="card"><h3>Where it went, all of Zoho</h3>${top.map(([n,v])=>`<div class="ln bar"><span>${esc(n)}</span><i><i style="width:${Math.max(1.5,v/mx*100)}%"></i></i><b>${usd(round(v,"USD"))}</b></div>`).join("")}</section></div>`;
+}
 function zohoLinesCard(x){
-  const only=ui.zBad, rows=x.d.rows.filter(r=>!only||r.issues.length||r.noReceipt), top=Math.max(...x.d.rows.map(r=>Math.max(r.mine?(r.mine.currency==="USD"?r.mine.amount:r.mine.amount*r.mine.rate):0,zUsd(r.zoho,x.m))),1), missing=x.live?x.d.rows.filter(r=>r.issues.includes("Not sent to Zoho yet")).length:0, canFix=x.live&&zDraft(x.R.status), lost=x.d.rows.filter(r=>r.noReceipt).length;
+  const only=x.live&&(ui.zBad===undefined||ui.zBad), rows=x.d.rows.filter(r=>!only||r.open), top=Math.max(...x.d.rows.map(r=>Math.max(r.mine?(r.mine.currency==="USD"?r.mine.amount:r.mine.amount*r.mine.rate):0,zUsd(r.zoho,x.m))),1), missing=x.live?x.d.rows.filter(r=>r.issues.includes("Not sent to Zoho yet")).length:0, canFix=x.live&&zDraft(x.R.status), lost=x.d.rows.filter(r=>r.noReceipt).length;
   const cell=(l,k)=>l?`<b>${fmtM(l.amount,l.currency||"USD")}</b>${l.currency&&l.currency!=="USD"?`<span class="hint">${usd(round(k==="z"?zUsd(l,x.m):l.amount*l.rate,"USD"))}</span>`:""}`:"–";
-  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h3>${zLabel(x)}: line by line</h3><p class="hint" style="margin:4px 0 0">${x.live?`${x.n-x.bad} of ${x.n} match.${missing?` ${missing} not sent yet.`:""}${lost?` ${lost} without the receipt in Zoho.`:""}`:x.status==="deleted in Zoho"?"This report was deleted in Zoho.":"Not sent to Zoho yet. These lines are ready."}${x.live&&x.bad&&!canFix?" Recall the report to change it.":""}</p></div>
-      <div class="row">${x.live?`<div class="seg"><button data-zbad="" aria-pressed="${!only}">All lines</button><button data-zbad="1" aria-pressed="${!!only}">To look at</button></div>`:""}${(missing||!x.live)&&x.p?`<button class="btn primary" data-zsend2="${x.g}">${x.live?`Send ${missing} missing`:"Send to Zoho"}</button>`:""}</div></div>
+  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h3>${zLabel(x)}: line by line</h3><p class="hint" style="margin:4px 0 0">${x.live?`${x.bad?`${x.bad} open.`:"Nothing open."} ${x.n-x.bad-x.closed} of ${x.n} match${x.closed?`, ${x.closed} closed`:""}.${missing?` ${missing} not sent yet.`:""}${lost?` ${lost} without the receipt in Zoho.`:""}`:x.status==="deleted in Zoho"?"This report was deleted in Zoho.":"Not sent to Zoho yet. These lines are ready."}${x.live&&x.bad&&!canFix?zWaiting(x.R.status)?" Recall the report to change it.":` It’s already ${zNice(x.R.status).toLowerCase()} in Zoho, so close what you’ve dealt with.`:""}</p></div>
+      <div class="row">${x.live?`<div class="seg"><button data-zbad="1" aria-pressed="${!!only}">Open</button><button data-zbad="" aria-pressed="${!only}">All lines</button></div>`:""}${x.bad&&zCanClose()?`<button class="btn" data-zcloseall="${esc(x.R.id)}">Close report</button>`:""}${((missing&&canFix)||!x.live)&&x.p?`<button class="btn primary" data-zsend2="${x.g}">${x.live?`Send ${missing} missing`:"Send to Zoho"}</button>`:""}</div></div>
     ${rows.length?`<div class="scroll"><table class="t"><thead><tr><th style="width:30%">Line</th>${x.live?`<th>Side by side</th>`:""}<th class="r">ZIPPY</th>${x.live?`<th class="r">Zoho</th><th>Check</th><th></th>`:""}</tr></thead><tbody>${rows.map(r=>{ const a=r.mine?(r.mine.currency==="USD"?r.mine.amount:r.mine.amount*r.mine.rate):0, b=zUsd(r.zoho,x.m), diff=r.issues.some(i=>/different/.test(i));
-        return `<tr><th>${esc(r.desc||r.ref)}<span class="hint">${esc([shortDate(r.date),(r.mine||r.zoho).category,r.ref].filter(Boolean).join(", "))}</span></th>${x.live?`<td><span class="two" role="img" aria-label="ZIPPY ${usd(round(a,"USD"))}, Zoho ${usd(round(b,"USD"))}"><i style="width:${a/top*100}%"></i><i style="width:${b/top*100}%"></i></span></td>`:""}<td class="r">${cell(r.mine)}</td>${x.live?`<td class="r">${cell(r.zoho,"z")}</td><td>${r.issues.length?r.issues.map(i=>`<span class="tag warn">${esc(i)}</span>`).join(" "):`<span class="tag ok">Match</span>`}${r.noReceipt?` <span class="tag warn">No receipt in Zoho</span>`:""}${r.zoho&&r.zoho.policy?` <span class="tag warn">Policy</span>`:""}</td><td class="r">${diff&&canFix?`<button class="btn small" data-zfix="${esc(r.mine.id)}" data-g="${x.g}">Fix in Zoho</button>`:canFix&&r.issues.includes("Deleted or moved in Zoho")?`<button class="btn small" data-zagain="${esc(r.mine.id)}" data-g="${x.g}">Send again</button>`:""}</td>`:""}</tr>`; }).join("")}</tbody></table></div>`:`<p class="hint">Nothing to look at. Every line matches.</p>`}</section>`;
+        return `<tr><th>${esc(r.desc||r.ref)}<span class="hint">${esc([shortDate(r.date),(r.mine||r.zoho).category,r.ref].filter(Boolean).join(", "))}</span></th>${x.live?`<td><span class="two" role="img" aria-label="ZIPPY ${usd(round(a,"USD"))}, Zoho ${usd(round(b,"USD"))}"><i style="width:${a/top*100}%"></i><i style="width:${b/top*100}%"></i></span></td>`:""}<td class="r">${cell(r.mine)}</td>${x.live?`<td class="r">${cell(r.zoho,"z")}</td><td>${r.issues.length?(r.closed?[`<span class="tag">Closed</span>`]:[]).concat(r.issues.map(i=>`<span class="tag${r.closed?"":" warn"}">${esc(i)}${i==="Category is different"?`: ${esc(r.zoho.category)}`:""}</span>`)).join(" "):`<span class="tag ok">Match</span>`}${r.noReceipt&&!r.lostPhoto?` <span class="tag">No receipt in Zoho</span>`:""}${r.zoho&&r.zoho.policy?` <span class="tag warn">Policy</span>`:""}</td><td class="r">${diff&&canFix?`<button class="btn small" data-zfix="${esc(r.mine.id)}" data-g="${x.g}">Fix in Zoho</button>`:canFix&&r.issues.includes("Deleted or moved in Zoho")?`<button class="btn small" data-zagain="${esc(r.mine.id)}" data-g="${x.g}">Send again</button>`:""}${r.key&&zCanClose()?` <button class="btn small" data-zclose="${esc(r.key)}">${r.closed?"Reopen":"Ignore"}</button>`:""}</td>`:""}</tr>`; }).join("")}</tbody></table></div>`:`<p class="hint">${x.closed?"Nothing open. The closed lines are under All lines.":"Nothing open. Every line matches."}</p>`}</section>`;
 }
 function zohoSetupCard(Z){   // ZIPPY categories, currencies and rates that Zoho doesn't know
   const have=new Set(Z.categories.map(c=>c.trim().toLowerCase())), used={}; dataMonths().forEach(m=>["safe","personal"].forEach(g=>zohoLines(g,m).forEach(e=>{ const c=zCat(e)||"No category"; used[c]=(used[c]||0)+1; })));
@@ -2515,8 +2553,10 @@ async function zohoFix(id,g){
 async function zohoAgain(id,g){ if(!confirm("This line was deleted in Zoho. Put it back?")) return; try{ await zfn("again",{location_id:S.cloud.locId,entry_id:id}); await sendToZoho(g,true); }catch(e){ toast(e.message,10000); } }
 function bindZohoPage(){
   $("#zp-refresh").addEventListener("click",()=>{ ZC.status=null; renderZohoPage(true); });
-  document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-zmonth],[data-zbad],[data-zsend2],[data-zfix],[data-zact],[data-zopen],[data-zcats],[data-zagain]"); if(!b) return; const d=b.dataset;
+  document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-zmonth],[data-zbad],[data-zsend2],[data-zfix],[data-zact],[data-zopen],[data-zcats],[data-zagain],[data-zclose],[data-zcloseall]"); if(!b) return; const d=b.dataset;
     if("zmonth" in d){ ui.month=d.zmonth; renderAll(); $("#zp-body .scroll + .t, #zp-body")&&[...$$("#zp-body section.card h3")].find(h=>/line by line/.test(h.textContent))?.scrollIntoView({block:"start",behavior:"smooth"}); }
+    else if(d.zclose){ const r=zohoMonths().flatMap(x=>x.d.rows).find(r=>r.key===d.zclose); if(r) zohoClose([r],!r.closed); }
+    else if(d.zcloseall){ const x=zohoMonths().find(x=>x.live&&x.R.id===d.zcloseall), l=x?x.d.rows.filter(r=>r.open):[]; if(l.length&&confirm(`Close ${l.length===1?"the 1 open line":`all ${l.length} open lines`} on ${zLabel(x)}? Nothing changes in Zoho or in the books, and you can reopen them.`)) zohoClose(l,true); }
     else if("zbad" in d){ ui.zBad=!!d.zbad; const y=scrollY; renderZohoPage(); scrollTo(0,y); } else if(d.zsend2) sendToZoho(d.zsend2); else if(d.zfix) zohoFix(d.zfix,d.g); else if(d.zagain) zohoAgain(d.zagain,d.g); else if(d.zact) zohoAct(d.zact,d.id); else if(d.zopen) zohoOpenReport(d.zopen); else if("zcats" in d) openZoho(); });
 }
 
