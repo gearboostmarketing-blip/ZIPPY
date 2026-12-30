@@ -6,7 +6,8 @@ select line from (
  union all select 'rows|members|'||count(*)||'|'||coalesce(md5(string_agg(t::text,E'\n' order by id)),'-') from public.members t
  union all select 'rows|member_locations|'||count(*)||'|'||coalesce(md5(string_agg(t::text,E'\n' order by member_id,location_id)),'-') from public.member_locations t
  union all select 'rows|invites|'||count(*)||'|'||coalesce(md5(string_agg(t::text,E'\n' order by token collate "C")),'-') from public.invites t
- union all select 'rows|records|'||count(*)||'|'||coalesce(md5(string_agg(t::text,E'\n' order by id collate "C")),'-') from public.records t
+ -- Settings rows are compared by content: an open app may save the same settings again, which only moves their time.
+ union all select 'rows|records|'||count(*)||'|'||coalesce(md5(string_agg(case when kind='meta' then concat_ws('|',id,org_id,location_id,deleted,data::text) else t::text end,E'\n' order by id collate "C")),'-') from public.records t
  union all select 'rows|zoho_reports|'||count(*)||'|'||coalesce(md5(string_agg(t::text,E'\n' order by location_id,month collate "C",grp collate "C")),'-') from public.zoho_reports t
  union all select 'rows|zoho_links|'||count(*)||'|'||coalesce(md5(string_agg(t::text,E'\n' order by entry_id collate "C")),'-') from public.zoho_links t
  union all select 'rows|logins|'||count(*)||'|'||coalesce(md5(string_agg(concat_ws('|',id,email,encrypted_password),E'\n' order by id)),'-') from auth.users

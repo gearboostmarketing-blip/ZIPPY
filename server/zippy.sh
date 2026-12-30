@@ -17,14 +17,14 @@ case "${1:-help}" in
     printf 'DOMAIN=%s\nDB_PASSWORD=%s\nAPI_PASSWORD=%s\nAUTH_PASSWORD=%s\nJWT_SECRET=%s\nZOHO_CLIENT_ID=\nZOHO_CLIENT_SECRET=\n' "$D" "$(r)" "$(r)" "$(r)" "$(r)" > "$ENVF"
     chown 1000:1000 ../data/photos 2>/dev/null || sudo chown 1000:1000 ../data/photos
     dc pull -q; dc up -d db auth; wait_logins; echo "Ready. The database is empty: next run  ./server/zippy.sh move" ;;
-  move)    # copy everything from Supabase and prove it is identical
+  move|restore) # restore <folder>: put back a copy that was already made.  move: copy everything from Supabase and prove it is identical
     [ -f "$ENVF" ] || die "Run setup first."; dc up -d db auth; wait_logins
-    if has_data; then echo "This server already has ZIPPY data. Moving again replaces it with a fresh copy from Supabase."; read -rp "Type REPLACE to go on: " a; [ "$a" = REPLACE ] || die "Nothing was changed."
+    export PG_RUN="docker compose --env-file $ENVF exec -T db"
+    if [ "$1" = move ]; then B="$(cd .. && pwd)/data/move/$(date +%Y-%m-%d_%H%M%S)"; mkdir -p "$B"; bash move/backup.sh "$B"; else B="$(cd "${2:?Give the folder}" && pwd)"; [ -f "$B/SHA256SUMS" ] || die "That copy isn't complete."; fi
+    if has_data; then echo "This server already has ZIPPY data. Going on replaces it with that copy."; read -rp "Type REPLACE to go on: " a; [ "$a" = REPLACE ] || die "Nothing was changed."
       dc up -d backup; dc exec -T backup bash /nightly.sh once || die "Could not back up what is here, so nothing was changed."; dc stop app rest >/dev/null
       sql -c "begin; drop schema public cascade; create schema public; grant usage on schema public to anon, authenticated, service_role; delete from auth.users; commit;"; fi
-    B="$(cd .. && pwd)/data/move/$(date +%Y-%m-%d_%H%M%S)"; mkdir -p "$B"
-    export PG_RUN="docker compose --env-file $ENVF exec -T db"
-    bash move/backup.sh "$B"; bash move/restore.sh "$B" "postgresql:///zippy?host=/var/run/postgresql&user=postgres"
+    bash move/restore.sh "$B" "postgresql:///zippy?host=/var/run/postgresql&user=postgres"
     rules; cp -R "$B/photos/." ../data/photos/; sudo chown -R 1000:1000 ../data/photos 2>/dev/null || chown -R 1000:1000 ../data/photos
     dc up -d; health; echo; echo "Done. Open https://$(grep ^DOMAIN= "$ENVF" | cut -d= -f2) and sign in with your usual email and password." ;;
   update)  # get the newest ZIPPY

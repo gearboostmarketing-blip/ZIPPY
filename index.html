@@ -1354,11 +1354,14 @@ function applyWho(w){
 }
 function sharedSettings(){ const o={}; SHARED_SETTINGS.forEach(k=>o[k]=S.settings[k]); return o; }
 /* Local view of one location <-> cloud records */
+/* The database returns fields in its own order, so compare settings with their fields sorted. */
+const byKey=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,byKey(v[k])])):v;
+const recHash=(kind,person,data)=>JSON.stringify([kind,person||null,kind==="meta"?byKey(data):data]);
 function collectLocal(fresh){
   const c=S.cloud; if(!CL.on||!c.locId) return; const loc=c.locId; c.recs=c.recs||{}; c.synced=c.synced||{}; c.dirty=c.dirty||{};
   const seen=new Set(); fresh=fresh||new Set();
   const put=(id,kind,data,person)=>{ seen.add(id); if(fresh.has(id)) return;   // just came from the cloud: keep that version
-    const h=JSON.stringify([kind,person||null,data]);
+    const h=recHash(kind,person,data);
     const r=c.recs[id]&&c.recs[id].location_id===loc?c.recs[id]:{id,org_id:c.org.id,location_id:loc};
     Object.assign(r,{kind,person_id:person||null,data,deleted:false}); c.recs[id]=r;
     if(c.synced[id]!==h) c.dirty[id]=1; };
@@ -1386,7 +1389,7 @@ function withLocation(loc,fn){
 /* If the server refuses a changed number, keep everything else and put the saved number back. */
 async function pushOneByOne(batch){
   const c=S.cloud; let undone="";
-  for(const x of batch){ try{ await sb("POST","/rest/v1/records?on_conflict=id",[x],"resolution=merge-duplicates,return=minimal"); c.synced[x.id]=JSON.stringify([x.kind,x.person_id||null,x.data]); }
+  for(const x of batch){ try{ await sb("POST","/rest/v1/records?on_conflict=id",[x],"resolution=merge-duplicates,return=minimal"); c.synced[x.id]=recHash(x.kind,x.person_id,x.data); }
     catch(e){ if(!/Only an admin/.test(e.message)) throw e; undone=e.message; delete c.synced[x.id]; c.lastPull=null; } delete c.dirty[x.id]; }
   if(undone) toast(undone+" The saved number was put back.",8000);
 }
@@ -1397,7 +1400,7 @@ async function pushDirty(){
     if(!batch.length) continue;
     try{ await sb("POST","/rest/v1/records?on_conflict=id",batch,"resolution=merge-duplicates,return=minimal"); }
     catch(e){ if(!/Only an admin/.test(e.message)) throw e; await pushOneByOne(batch); continue; }
-    batch.forEach(r=>{ c.synced[r.id]=JSON.stringify([r.kind,r.person_id||null,r.data]); delete c.dirty[r.id]; }); n+=batch.length;
+    batch.forEach(r=>{ c.synced[r.id]=recHash(r.kind,r.person_id,r.data); delete c.dirty[r.id]; }); n+=batch.length;
   }
   ids.forEach(id=>{ if(!c.recs[id]) delete c.dirty[id]; });
   return n;
@@ -1406,7 +1409,7 @@ async function pullAll(){
   const c=S.cloud; let since=c.lastPull||"1970-01-01T00:00:00Z", changed=0; c.fresh=new Set();
   for(;;){
     const rows=await sb("GET",`/rest/v1/records?select=*&updated_at=gte.${encodeURIComponent(since)}&order=updated_at.asc,id.asc&limit=1000`);
-    rows.forEach(r=>{ if(c.dirty[r.id]) return; const h=JSON.stringify([r.kind,r.person_id||null,r.data]);
+    rows.forEach(r=>{ if(c.dirty[r.id]) return; const h=recHash(r.kind,r.person_id,r.data);
       if(c.synced[r.id]!==h||!c.recs[r.id]||c.recs[r.id].deleted!==r.deleted){ changed++; c.recs[r.id]=r; c.fresh.add(r.id); } c.synced[r.id]=h; });
     if(rows.length) since=rows[rows.length-1].updated_at; if(rows.length<1000) break;
   }
