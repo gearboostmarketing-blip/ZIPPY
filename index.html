@@ -465,7 +465,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
   <p class="hint" style="margin:0">Joining for the first time? Open the invite link you were sent.</p></form></div>
 <div class="app">
 <aside class="sidebar">
-  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.2</span><span id="org-short"></span></div></div>
+  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.3</span><span id="org-short"></span></div></div>
   <div class="sidebar__loc"><select id="loc-select" class="locsel" hidden aria-label="Location"></select></div>
   <nav class="tabs" role="tablist" aria-label="Main">
     <button role="tab" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Today</button>
@@ -710,7 +710,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
         <div class="row"><button class="btn" id="sig-clear">Clear</button><button class="btn" id="sig-upload-btn">Upload a photo</button><input type="file" id="sig-upload" accept="image/*" hidden><div class="spacer"></div><button class="btn primary" id="sig-save">Save signature</button></div><span class="hint">Sign with a finger, mouse or trackpad, or upload a photo of a signature on white paper.</span></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Zoho</h3><p class="hint" id="set-zoho">Category matching, report names and the connection.</p></div><button class="btn" data-go="zoho">Open Zoho</button></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Backup file</h3><p class="hint">A copy of this location’s books to keep on your computer.</p></div><div class="row"><button class="btn not-hosted" id="backup-load">Open a backup</button><button class="btn" id="backup-save">Save a backup</button><input type="file" id="backup-file" accept=".json" hidden></div></div></div>
-    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.2</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
+    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.3</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
     <p class="hint" style="text-align:center;margin:0">ZIPPY <span class="ver"></span></p>
   </div>
 </section>
@@ -829,7 +829,7 @@ const DEFAULT_SETTINGS = {
   remMonth:"1", remCount:"5", remReport:"5", remFile:"5", filing:"Original filed, Copy stored"   // monthly count on the 1st, weekly count and report on Friday
 };
 
-const APP_VERSION = "3.2";
+const APP_VERSION = "3.3";
 const UPDATE_REPO = "__UPDATE_REPO__";   // filled in by the GitHub build, e.g. "you/zip-receipt"
 let S = { settings:{...DEFAULT_SETTINGS}, entries:[], sources:[], books:{}, counts:[], monthRates:{}, opening:null, viewMonth:"" };
 const ui = { tab:"import", entFilter:"all", entSearch:"", entSource:"", rcFilter:"all", rcGroup:"safe", month:"" };
@@ -1884,6 +1884,21 @@ async function renderZohoDirect(){
     : `<div class="conn"><span class="dot off"></span><span>Send reports and receipts straight to Zoho Expense.${st.can_connect?"":` <span class="hint">An admin connects it once for everyone.</span>`}</span></div>${st.can_connect?`<button class="btn primary" id="zh-connect">Connect Zoho</button>`:""}`;
   $("#zh-csv-help").hidden=!!st.connected;
 }
+/* Zoho's own category list, read live and kept on this device, so every category box offers exactly those names. */
+const zohoCats=()=>CL.on&&Array.isArray(S.zohoCats)?S.zohoCats:[];
+const inZohoCats=c=>{ const k=(c||"").trim().toLowerCase(); return zohoCats().find(x=>x.trim().toLowerCase()===k); };
+function keepZohoCats(list){ list=[...new Set((list||[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); if(!list.length) return false; const was=JSON.stringify(S.zohoCats); S.zohoCats=list; ZC.catsAt=Date.now(); if(JSON.stringify(list)===was) return false; save(); return true; }
+async function loadZohoCats(){
+  if(!CL.on||ZC.catsBusy||Date.now()-(ZC.catsAt||0)<6e5) return; ZC.catsBusy=true;
+  try{ const d=await zfn("categories"); const fresh=keepZohoCats(d.categories), box=$("#ax-category"); if($("#add-dlg").open&&box.tagName==="INPUT") setCat("#ax-category",box.value); else if(fresh&&ui.tab==="receipts"&&!$("dialog[open]")) renderReceipts(); }catch(e){ ZC.catsAt=Date.now()-54e4; } finally{ ZC.catsBusy=false; }   // no signal or not connected: the last list still works, ask again in a minute
+}
+function catOptions(val){
+  const all=zohoCats(), hit=inZohoCats(val), n={}; S.entries.forEach(e=>{ const c=e.rc&&inZohoCats(e.rc.category); if(c) n[c]=(n[c]||0)+1; }); const top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,6), v=(val||"").trim(); let used=false;
+  const o=c=>{ const on=c===v&&!used; if(on) used=true; return `<option value="${esc(c)}"${on?" selected":""}>${esc(c)}</option>`; };
+  return `<option value="">Pick a category</option>${v&&v!==hit?`<option value="${esc(v)}" selected>${esc(v)}${hit?"":" (not in Zoho)"}</option>`:""}${top.length?`<optgroup label="Used most">${top.map(o).join("")}</optgroup>`:""}<optgroup label="All of Zoho’s">${all.map(o).join("")}</optgroup>`;
+}
+const catField=(attrs,val)=>zohoCats().length?`<select ${attrs}>${catOptions(val)}</select>`:`<input type="text" ${attrs} value="${esc(val||"")}" list="dl-category">`;
+function setCat(sel,val){ const el=$(sel), t=document.createElement("template"); t.innerHTML=catField(`id="${el.id}"${el.disabled?" disabled":""}`,val); el.replaceWith(t.content.firstChild); }
 async function zohoCategorySuggestions(){   // in Zoho settings, suggest the organisation’s real categories
   if(!CL.on) return; const st=await zohoStatus(); if(!st||!st.connected) return;
   try{ ZC.lookup=ZC.lookup||await zfn("lookup"); }catch(e){ return; }
@@ -2373,6 +2388,7 @@ function staffTile(e){ const src=e.photoPath||e.photo, w=CL.on&&(e.photoWaiting|
 function lineItem(e){ const k=kindOf(e), In=TYPES[e.type].dir>0, w=CL.on&&(e.photoWaiting||!(S.cloud.synced||{})[e.id]);
   return `<button class="item" data-open="${esc(e.id)}"><span class="item-main"><b>${esc(e.desc||TYPES[k].label)}</b><span class="hint">${esc([e.who,shortDate(e.date),k==="expense"?"":TYPES[k].label].filter(Boolean).join(" · "))}</span></span><span class="item-amt"><b class="${In?"in":""}">${In?"+":""}${fmtM(Math.abs(e.amount),e.currency)}</b>${w?`<span class="chip">Waiting to send</span>`:e.photoPath||e.photo?`<span class="hint">Photo ✓</span>`:""}</span></button>`; }
 function renderHome(){
+  loadZohoCats();
   $("#hm-date").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   const m=thisMonth(), box=$("#hm-body"), latest=[...S.entries].filter(e=>e.type!=="skip"&&e.type!=="count").sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")||b.order-a.order), n=waiting();
   const wait=n?`<div class="reminder"><div style="flex:1"><b>${n} line${n===1?"":"s"} waiting to send</b><div class="hint">Saved on this device. They send by themselves when there’s a connection.</div></div><button class="btn" data-sync>Send now</button></div>`:"";
@@ -2421,7 +2437,7 @@ async function openAdd(e,o={}){
   if(ax.url) URL.revokeObjectURL(ax.url); ax={e:e||null,blob:o.blob||null,url:o.blob?URL.createObjectURL(o.blob):null,items:e?getRc(e).items.map(i=>({...i})):[{d:"",q:"",p:"",t:""}],touched:!!e&&(getRc(e).items.length>1||!!getRc(e).reviewed)}; const rc=e?getRc(e):null, lock=!!e&&numbersLocked(e), mine=!canBook();
   $("#add-title").textContent=e?TYPES[kindOf(e)].label:"New expense"; $("#ax-type").innerHTML=typeOptions(e?e.type:"expense"); if(!e) $("#ax-type [value=count]").remove(); $("#ax-type").disabled=lock; $("#ax-type-row").hidden=!canBook(); $("#ax-who-row").hidden=!canBook()||!e; $("#ax-who").value=e?e.who:""; $("#ax-person").innerHTML=personOptions(e?personOf(e):"",true); $("#ax-person").disabled=lock; $("#add-locked").hidden=!lock; $("#ax-cur").innerHTML=curOptions(e?e.currency:S.settings.defaultCurrency);
   $("#ax-amount").value=e?fmtN(Math.abs(e.amount),e.currency):""; $("#ax-desc").value=e?e.desc:""; $("#ax-reimb").checked=e?!!e.reimb:mine; $("#ax-date").value=e?e.date:today();
-  ["business","category","project"].forEach(k=>$("#ax-"+k).value=rc?rc[k]||"":k==="project"?S.settings.defaultProject||"":""); $("#ax-note").value=rc&&rc.note||"";
+  ["business","category","project"].forEach(k=>$("#ax-"+k).value=rc?rc[k]||"":k==="project"?S.settings.defaultProject||"":""); $("#ax-note").value=rc&&rc.note||""; setCat("#ax-category",rc?rc.category:""); loadZohoCats();
   ["amount","cur","reimb","date"].forEach(k=>$("#ax-"+k).disabled=lock); axType(); const start=o.mode||(e?rcMode(e):"photo"); $("#ax-del").hidden=!e||lock;
   if(typeof datalists==="function") datalists(); photoSlotUI(); if(!$("#add-dlg").open) $("#add-dlg").showModal(); axMode(start); if(!e&&innerWidth>860) $("#ax-amount").focus();
   if(e&&e.photoWaiting){ const b=await PHOTO_DB.get(e.id).catch(()=>null); if(b&&ax.e===e){ ax.url=URL.createObjectURL(b); photoSlotUI(); } }
@@ -2509,7 +2525,7 @@ function graphData(end,n){
 const zNice=x=>x?x.charAt(0).toUpperCase()+x.slice(1).replace(/_/g," "):"–", zMoney=(v,c="USD")=>v==null?"–":fmtM(round(v,c),c), zDraft=s=>/draft|reject|recall/i.test(s||""), zWaiting=s=>/submit|await|pending/i.test(s||"");
 const zTag=s=>`<span class="tag${/approv|reimburs/i.test(s)&&!zWaiting(s)?" ok":/reject|delet|not sent/i.test(s)?" warn":""}">${esc(zNice(s))}</span>`;
 async function loadZoho(force){ if(!CL.on||(ZC.all&&!force&&Date.now()-ZC.allAt<6e5)) return ZC.all; if(ZC.loading) return ZC.loading;
-  ZC.loading=zfn("everything").then(d=>{ ZC.all=d; ZC.allAt=Date.now(); ZC.err=""; return d; }).catch(e=>{ ZC.err=e.message; throw e; }).finally(()=>ZC.loading=null); return ZC.loading; }
+  ZC.loading=zfn("everything").then(d=>{ ZC.all=d; ZC.allAt=Date.now(); keepZohoCats(d.categories); ZC.err=""; return d; }).catch(e=>{ ZC.err=e.message; throw e; }).finally(()=>ZC.loading=null); return ZC.loading; }
 /* one entry per month and kind of report: what ZIPPY has, what Zoho has, and where they part */
 function zohoMonths(){
   const loc=S.cloud.locId, Z=ZC.all, sent=Z.sent.filter(x=>x.location_id===loc), months=[...new Set([...dataMonths().filter(m=>["safe","personal"].some(g=>zohoLines(g,m).length)),...sent.map(x=>x.month)])].sort(), out=[];
@@ -2946,6 +2962,7 @@ function rcTile(e){ const rc=getRc(e), miss=rcMissing(rc,e), src=e.photoPath||e.
     <div class="rc-info"><div><b>${esc(e.desc||rc.business||"Receipt")}</b><span class="hint">${src?"Photo":e.photoWaiting?"Photo, sending":"Made in ZIPPY"}, ${esc(shortDate(e.date))}</span>${miss.length?`<span class="why">Missing: ${miss.join(", ")}</span>`:""}</div><b class="num">${fmtM(Math.abs(e.amount),e.currency)}</b></div>
     <div class="rc-foot"><label class="chk"><input type="checkbox" data-rv${rc.reviewed?" checked":""}> Reviewed</label>${src||e.photoWaiting?"":`<button class="lnk" data-photo-for="${esc(e.id)}">Use a photo</button>`}<button class="lnk" data-rc-open>Details</button></div></section>`; }
 function renderReceipts(){
+  loadZohoCats(); setCat("#bulk-category",$("#bulk-category").value);
   $("#rc-none").innerHTML=noRcCard(sorted(S.entries.filter(e=>inMonth(e.date,ui.month)&&noReceipt(e)&&(ui.rcGroup==="personal")===!!e.reimb)));
   const all=receiptEntries(); const done=all.filter(e=>getRc(e).reviewed).length;
   $("#rc-progress").textContent=rcLine(all);
@@ -2967,7 +2984,7 @@ function cardHTML(e,n){
       <div class="rc-head"><b>#${n} · ${fmtM(Math.abs(e.amount),e.currency)}</b><div class="chips">${rc.reviewed?`<span class="chip ok">Reviewed</span>`:miss.map(m=>`<span class="chip">no ${m}</span>`).join("")}</div></div>
       <div class="full hint" title="${esc(e.text)}">From ${esc(e.source)} · ${esc(e.who||"?")} · ${esc(niceDate(e.date))} ${esc(e.time)}<br>“${esc(e.text)}”${e.photo?` · <a class="photo-link" href="${esc(e.photo)}" target="_blank" rel="noopener">📷 Receipt photo</a>`:""}${e.noShopReceipt?` · <span class="chip">no shop receipt</span>`:""}</div>
       <label class="f">Business<input type="text" data-r="business" value="${esc(rc.business)}" list="dl-business"></label>
-      <label class="f">Category<input type="text" data-r="category" value="${esc(rc.category)}" list="dl-category"></label>
+      <label class="f">Category${catField('data-r="category"',rc.category)}</label>
       <label class="f">Project<input type="text" data-r="project" value="${esc(rc.project)}" list="dl-project"></label>
       <label class="f">Date<input type="date" data-r="date" value="${esc(rc.date)}"></label>
       <label class="f">Paid by<input type="text" data-r="payer" value="${esc(rc.payer)}"></label>
@@ -2988,7 +3005,7 @@ function photoCardHTML(e,n){
       <div class="rc-head"><b>#${n} · ${fmtM(Math.abs(e.amount),e.currency)}</b><div class="chips"><span class="chip">📷 Phone photo</span>${rc.reviewed?`<span class="chip ok">Reviewed</span>`:miss.map(m=>`<span class="chip">no ${m}</span>`).join("")}</div></div>
       <div class="full hint" title="${esc(e.text)}">From ${esc(e.source||"phone")} · ${esc(e.who||"?")} · ${esc(niceDate(e.date))} ${esc(e.time||"")}<br>“${esc(e.desc||e.text||"")}”<br>The photo is the receipt. Check it matches the amount, then fill in the details for Zoho.</div>
       <label class="f">Business<input type="text" data-r="business" value="${esc(rc.business)}" list="dl-business"></label>
-      <label class="f">Category<input type="text" data-r="category" value="${esc(rc.category)}" list="dl-category"></label>
+      <label class="f">Category${catField('data-r="category"',rc.category)}</label>
       <label class="f">Project<input type="text" data-r="project" value="${esc(rc.project)}" list="dl-project"></label>
       <label class="f">Date<input type="date" data-r="date" value="${esc(rc.date)}"></label>
       <label class="f">Paid by<input type="text" data-r="payer" value="${esc(rc.payer)}"></label>
@@ -3249,7 +3266,7 @@ function bind(){
     else if(b=q("[data-pb]")){ const k=b.dataset.pb; if(k==="add") openAdd(); else if(k==="photo") pickPhoto(); else if(k==="make") openAdd(null,{mode:"make"}); else if(k==="menu") menuOpen(!$(".sidebar").classList.contains("open")); else setTab(k); } });
   $("#menu-back").addEventListener("click",()=>menuOpen(false)); $("#add-cancel").addEventListener("click",()=>$("#add-dlg").close()); $("#ax-save").addEventListener("click",()=>{ const b=$("#ax-save"); if(b.disabled) return; b.disabled=true; saveAdd().finally(()=>b.disabled=false); }); $("#add-form").addEventListener("submit",ev=>{ ev.preventDefault(); $("#ax-save").click(); });
   $("#ax-mode").addEventListener("click",ev=>{ const b=ev.target.closest("[data-m]"); if(b) axMode(b.dataset.m); });
-  ["amount","desc","cur","business","category","project","date"].forEach(k=>$("#ax-"+k).addEventListener("input",axFollow));
+  $("#add-form").addEventListener("input",ev=>{ if(/^ax-(amount|desc|cur|business|category|project|date)$/.test(ev.target.id)) axFollow(); });
   $("#ax-items").addEventListener("input",ev=>{ const el=ev.target, k=el.dataset.ai, tr=el.closest("tr"), it=ax.items[+tr.dataset.i], was=axSum(), amt=num($("#ax-amount").value); ax.touched=true; it[k]=k==="d"?el.value:num(el.value)??"";
     if(k==="q"||k==="p"){ const a=num(it.q), b=num(it.p); if(a!=null&&b!=null){ it.t=round(a*b,$("#ax-cur").value); $('[data-ai="t"]',tr).value=it.t; } } if(k!=="d"&&!$("#ax-amount").disabled&&(!amt||Math.abs(amt-was)<.005)) $("#ax-amount").value=axSum()||""; axPreview(); });
   $("#ax-items").addEventListener("click",ev=>{ if(!ev.target.closest("[data-ai-del]")) return; const was=axSum(), amt=num($("#ax-amount").value); ax.items.splice(+ev.target.closest("tr").dataset.i,1); ax.touched=true; if(!amt||Math.abs(amt-was)<.005) $("#ax-amount").value=axSum()||""; axItems(); });
@@ -3259,7 +3276,7 @@ function bind(){
   $("#rc-list").addEventListener("drop",ev=>{ const t=ev.target.closest("[data-id]"), f=ev.dataTransfer.files[0]; if(!t||!f||!/^image\//.test(f.type)) return; ev.preventDefault(); attachPhoto(S.entries.find(x=>x.id===t.dataset.id),f); });
   $("#ax-photo").addEventListener("change",async ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(!f) return; try{ ax.blob=await shrinkPhoto(f); ax.url=URL.createObjectURL(ax.blob); photoSlotUI(); }catch(e){ toast("That photo couldn’t be read. Try taking it again."); } });
   $("#ax-del").addEventListener("click",()=>{ const e=ax.e; if(!e||!confirm(`Delete “${e.desc}”?`)) return; S.entries.splice(S.entries.indexOf(e),1); PHOTO_DB.del(e.id).catch(()=>{}); $("#add-dlg").close(); save(); renderAll(); });
-  $("#login-form").addEventListener("submit",doLogin); window.addEventListener("online",()=>syncNow({quiet:true})); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncNow({quiet:true}); });
+  $("#login-form").addEventListener("submit",doLogin); window.addEventListener("online",()=>syncNow({quiet:true})); document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ syncNow({quiet:true}); loadZohoCats(); } });
   $("#phones-btn").addEventListener("click",()=>{ if(CL.on) syncNow({render:true}); else openSettings("cloud"); });
   $$("[data-s]",dlg).forEach(el=>el.addEventListener("input",()=>{ S.settings[el.dataset.s]=el.value; if(CL.on&&SHARED_SETTINGS.includes(el.dataset.s)) S.cloud.settingsTouched=true; save(); renderCounts(); renderReminder(); }));
   $("#backup-save").addEventListener("click",async()=>{

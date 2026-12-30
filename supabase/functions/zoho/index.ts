@@ -105,6 +105,13 @@ async function listAll(c: Conn, path: string, key: string[]): Promise<any[]> {
 const customersOf = async (c: Conn) => { for (const p of ["/customers", "/contacts"]) try { return await listAll(c, p, ["customers", "contacts"]); } catch (e) { if (!/invalid url/i.test((e as Error).message)) throw e; } return []; };
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
 
+const catCache = new Map<string, { at: number; names: string[] }>();
+async function categoryNames(m: Member) {
+  const hit = catCache.get(m.org_id); if (hit && Date.now() - hit.at < 300_000) return hit.names;   // Zoho allows a limited number of calls a day
+  const names = (await listAll(await getConn(m.org_id), "/expensecategories", ["expense_accounts", "expense_categories", "categories"]))
+    .filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => String(x.category_name || x.account_name || "")).filter(Boolean);
+  catCache.set(m.org_id, { at: Date.now(), names }); return names;
+}
 async function lookups(c: Conn) {
   const warnings: string[] = [];
   const safe = async (label: string, f: () => Promise<any[]>) => { try { return await f(); } catch (e) { warnings.push(`Couldn't read ${label} from Zoho (${(e as Error).message}).`); return []; } };
@@ -444,6 +451,7 @@ Deno.serve(async (req) => {
         await db("DELETE", `zoho_connection?org_id=${eq(m.org_id)}`, undefined, "return=minimal");
         return json({ ok: true });
       }
+      case "categories": return json({ categories: await categoryNames(m) });   // names only, so anyone signed in may ask
       case "lookup": {
         const L = await lookups(await getConn(m.org_id));
         return json({ categories: L.cats.map((x) => x.name), currencies: L.currencies.map((x) => x.code),
