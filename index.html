@@ -482,6 +482,7 @@ table.tbl tr:last-child td{border-bottom:0}
     <label class="f">Dinars in the safe (IQD)<input type="text" inputmode="decimal" id="c-iqd" placeholder="0"></label>
     <label class="f">Dollars in the safe (USD)<input type="text" inputmode="decimal" id="c-usd" placeholder="0"></label>
     <label class="f full">Note<input type="text" id="c-note" placeholder="optional"></label>
+    <label class="f full">When was it counted?<select id="c-when"><option value="start">Start of the day, before any spending</option><option value="end">End of the day, after all spending</option><option value="" hidden>By the time it was recorded</option></select><span class="hint" style="font-weight:400">Counted at the start of the 1st? It closes the month before.</span></label>
     <p class="hint full" style="margin:0">Count all the cash in the safe and enter both currencies, even if one is zero. The count becomes the month’s actual and the starting point for what follows.</p>
   </div>
   <div class="df"><button class="btn danger" id="c-delete" hidden>Delete</button><div class="spacer"></div><button class="btn" data-count="cancel">Cancel</button><button class="btn primary" id="c-save">Save count</button></div>
@@ -692,6 +693,11 @@ table.tbl tr:last-child td{border-bottom:0}
     <label class="f">Default project<input type="text" data-s="defaultProject"></label>
     <label class="f">Exchange rate: IQD per $1 (also on the Books tab)<input type="text" inputmode="decimal" data-s="rate"></label>
     <div class="full hint">Data is saved automatically. Use a backup file to move work to another computer or keep a record of each month.</div>
+    <h3 class="full set-h">Reminders</h3>
+    <label class="f">Monthly safe count<select data-s="remMonth"><option value="off">Off</option><option value="1">1st of the month</option><option value="5">5th</option><option value="15">15th</option><option value="last">Last day of the month</option></select></label>
+    <label class="f">Weekly safe count<select data-s="remCount"><option value="off">Off</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
+    <label class="f">Weekly report<select data-s="remReport"><option value="off">Off</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
+    <div class="full hint">Reminders show at the top of ZIPPY for admins and bookkeepers until they’re done. An admin’s choices apply to every location.</div>
     <h3 class="full set-h">Updates</h3>
     <div class="full row"><span id="upd-status" class="hint">ZIPPY v2.7</span><div class="spacer"></div><button class="btn small" id="upd-check">Check for updates</button></div>
     <label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo" placeholder="filled in automatically, e.g. yourname/zip-receipt"></label>
@@ -741,7 +747,8 @@ const DEFAULT_SETTINGS = {
   orgName:"Hands of Hope organization for help, (HOH)", orgEmail:"Email: hohkurdistan@gmail.com",
   receiptTitle:"Org Receipt", statement:"I, {payer}, paid for these items at the specified price.",
   payer:"", verifier:"", defaultCurrency:"IQD", defaultProject:"", rate:"",
-  useSignatures:true, signatures:{}, phoneUrl:"", me:""
+  useSignatures:true, signatures:{}, phoneUrl:"", me:"",
+  remMonth:"1", remCount:"5", remReport:"5"   // monthly count on the 1st, weekly count and report on Friday
 };
 
 const APP_VERSION = "2.7";
@@ -986,18 +993,30 @@ function rateFor(m){
   if(earlier) return {rate:num(S.monthRates[earlier]),from:earlier};
   return num(S.settings.rate)?{rate:num(S.settings.rate),from:"settings"}:{rate:null,from:null};
 }
-/* Safe count due? Last 3 days of a month, or the first 5 days of the next, with no count recorded for that month. */
-function countDue(){
-  const t=today(), d=+t.slice(8,10), m=thisMonth(), dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
-  const has=mm=>allCounts().some(c=>inMonth(c.date,mm));
-  if(d>=dim-2 && !has(m)) return m;
-  const prev=addMonths(m,-1);
-  if(d<=5 && !has(prev) && (S.entries.some(e=>inMonth(e.date,prev))||S.counts.length)) return prev;
-  return null;
+/* Reminders, set up in Settings. A count reminder goes away once the safe is counted (up to 2 days early is fine);
+   the report reminder goes away when someone presses Done. */
+const DAY_NAMES=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function shiftDay(d,n){ const x=new Date(d+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
+function lastWeekday(t,day){ return shiftDay(t,-((new Date(t+"T12:00:00Z").getUTCDay()-day+7)%7)); }
+function lastMonthDay(t,day){
+  const on=m=>{ const dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(); return m+"-"+String(day==="last"?dim:Math.min(+day,dim)).padStart(2,"0"); };
+  const m=t.slice(0,7); return on(m)<=t?on(m):on(addMonths(m,-1));
+}
+function reminders(t){
+  t=t||today(); const st=S.settings, out=[], role=CL.on?S.cloud.me.role:"admin";
+  if(!["admin","bookkeeper"].includes(role)||(!S.entries.length&&!S.counts.length)) return out;
+  const countedSince=d=>allCounts().some(c=>c.date>=shiftDay(d,-2)&&c.date<=t);
+  if(st.remMonth&&st.remMonth!=="off"){ const d=lastMonthDay(t,st.remMonth);
+    if(!countedSince(d)) out.push({kind:"count",date:d,title:"Time for the monthly safe count",hint:`Due ${niceDate(d)}. Count the cash in the safe and record it.`}); }
+  if(!out.length&&st.remCount&&st.remCount!=="off"){ const d=lastWeekday(t,+st.remCount);
+    if(!countedSince(d)) out.push({kind:"count",date:d,title:"Time for the weekly safe count",hint:`Due ${niceDate(d)}. Count the cash in the safe and record it.`}); }
+  if(st.remReport&&st.remReport!=="off"){ const d=lastWeekday(t,+st.remReport), done=(S.remDone||{})[CL.on?S.cloud.locId:"local"]||"";
+    if(done<d) out.push({kind:"report",date:d,title:"Time for the weekly report",hint:`Due ${niceDate(d)}. Check the Log, then send the report.`}); }
+  return out;
 }
 function renderReminder(){
-  const due=countDue(); $("#books-dot").hidden=!due;
-  $("#reminder-slot").innerHTML = due ? `<div class="reminder"><span class="ico">🔒</span><div style="flex:1"><b>Time for the ${monthLabel(due).split(" ")[0]} safe count</b><div class="hint">Count the cash in the safe and record it, so the month’s report shows the actual amount.</div></div><button class="btn primary" data-remind="${due}">Record safe count</button></div>` : "";
+  const list=reminders(); $("#books-dot").hidden=!list.some(x=>x.kind==="count");
+  $("#reminder-slot").innerHTML=list.map(x=>`<div class="reminder"><span class="ico">${x.kind==="count"?"🔒":"📄"}</span><div style="flex:1"><b>${x.title}</b><div class="hint">${esc(x.hint)}</div></div>${x.kind==="count"?`<button class="btn primary" data-remind="count">Record safe count</button>`:`<button class="btn" data-remind="report">Open reports</button><button class="btn primary" data-remind="done">Done</button>`}</div>`).join("");
 }
 
 /* ---------- render: tabs ---------- */
@@ -1193,7 +1212,7 @@ function openSettings(section){
 
 /* ---------- HOH cloud (Supabase): logins, locations, sync ---------- */
 const CL={ get on(){ return !!(S.cloud&&S.cloud.sess&&S.cloud.me&&S.cloud.org); } };
-const SHARED_SETTINGS=["orgName","orgEmail","receiptTitle","statement","verifier","signatures","useSignatures","phoneUrl","defaultCurrency"];
+const SHARED_SETTINGS=["orgName","orgEmail","receiptTitle","statement","verifier","signatures","useSignatures","phoneUrl","defaultCurrency","remMonth","remCount","remReport"];
 function locName(id){ const l=(S.cloud?.locations||[]).find(x=>x.id===(id||S.cloud?.locId)); return l?l.name:""; }
 function friendly(m){ m=String(m||"");
   if(/Invalid login credentials/i.test(m)) return "Wrong email or password.";
@@ -1781,25 +1800,38 @@ function entryChanged(e,k,el){
 
 /* ---------- books (monthly, carried forward) ---------- */
 const usd=v=>(v<0?"−$":"$")+fmtN(Math.abs(v),"USD");
+const signed=v=>(v>0?"+":"")+usd(v);
 function allCounts(){
   // the safe count register, plus "safe count" lines imported from chats (those hold one currency each)
   return S.counts.map(c=>({...c,kind:"reg"})).concat(S.entries.filter(e=>e.type==="count").map(e=>({
     id:e.id,date:e.date,time:e.time||"",iqd:e.currency==="IQD"?Math.abs(e.amount):null,usd:e.currency==="USD"?Math.abs(e.amount):null,
     who:e.who,note:e.desc,source:"log",kind:"log"})));
 }
+/* Dinars bought with dollars are not logged as an exchange, so the dinar side can go below zero while the total is right.
+   At month end that shortfall is taken out of the dollars at that month's own rate. Without this, a new exchange rate
+   next month would revalue dinars nobody holds and the opening balance would not equal the closing balance before it. */
+function settle(run,rate,safe){
+  if(!rate) return;
+  const d=run.IQD/rate;
+  if((safe&&d<0)||(d<0&&run.USD>=-d)||(d>0&&run.USD<=-d)){ run.USD+=d; run.IQD=0; }
+  else if(d&&run.USD&&(d<0)!==(run.USD<0)){ run.IQD+=run.USD*rate; run.USD=0; }
+}
+/* A count taken at the start of the 1st closes the month before it (except in the very first month of the books). */
+function countMonth(c){ const m=(c.date||"").slice(0,7); return c.when==="start"&&(c.date||"").slice(8)==="01"&&m>startMonth()?addMonths(m,-1):m; }
 /* Walks every month from the starting month on. A safe count resets the running balance to what was actually counted,
    so each month opens with the real cash carried over from the month before. */
 function engine(){
   const src=S.books.source||"", first=startMonth(), months=dataMonths().filter(m=>m>=first);
   const run={IQD:num(S.opening?.IQD)||0, USD:num(S.opening?.USD)||0};
   const ev=[];
-  S.entries.forEach(e=>{ if(e.type==="skip"||e.type==="count"||(e.type==="expense"&&e.reimb)||!e.date||e.date.slice(0,7)<first||(src&&e.source!==src)) return; ev.push({k:"e",d:e.date,t:e.time||"",o:e.order||0,e}); });
-  allCounts().forEach(c=>{ if(!c.date||c.date.slice(0,7)<first) return; ev.push({k:"c",d:c.date,t:c.time||"",o:0,c}); });
-  ev.sort((a,b)=>a.d.localeCompare(b.d)||a.t.localeCompare(b.t)||(a.k==="c")-(b.k==="c")||a.o-b.o);
-  const res={}; let i=0;
+  S.entries.forEach(e=>{ if(e.type==="skip"||e.type==="count"||(e.type==="expense"&&e.reimb)||!e.date||e.date.slice(0,7)<first||(src&&e.source!==src)) return; ev.push({k:"e",d:e.date,p:1,t:e.time||"",o:e.order||0,e}); });
+  allCounts().forEach(c=>{ const cm=countMonth(c); if(!c.date||cm<first) return;
+    ev.push({k:"c",d:cm===c.date.slice(0,7)?c.date:cm+"-99",p:c.when==="start"&&cm===c.date.slice(0,7)?0:c.when?2:1,t:c.time||"",o:0,c}); });
+  ev.sort((a,b)=>a.d.localeCompare(b.d)||a.p-b.p||a.t.localeCompare(b.t)||(a.k==="c")-(b.k==="c")||a.o-b.o);
+  const res={}; let i=0, lastRate=null;
   months.forEach(m=>{
-    const z=()=>({expense:0,advance:0,salary:0});
-    const r={month:m, open:{...run}, in:{IQD:0,USD:0}, out:{IQD:z(),USD:z()}, counts:[], lines:[]};
+    const z=()=>({expense:0,advance:0,salary:0,repay:0});
+    const r={month:m, openRate:lastRate, open:{...run}, in:{IQD:0,USD:0}, out:{IQD:z(),USD:z()}, counts:[], lines:[]};
     while(i<ev.length && ev[i].d.slice(0,7)<=m){ const x=ev[i++];
       if(x.k==="e"){ const e=x.e, c=e.currency, a=Math.abs(e.amount), dir=TYPES[e.type].dir;
         if(dir>0){ r.in[c]+=a; run[c]+=a; } else if(dir<0){ r.out[c][e.type]+=a; run[c]-=a; }
@@ -1809,26 +1841,28 @@ function engine(){
         if(c.usd!=null){ diff.USD=c.usd-run.USD; run.USD=c.usd; }
         r.counts.push({c,before,diff}); r.lines.push({count:c,run:{...run}}); }
     }
-    r.end={...run}; res[m]=r;
+    r.end={...run}; res[m]=r; const rt=rateFor(m).rate; settle(run,rt,true); lastRate=rt;   // next month opens with this month's closing value
   });
   return {res,first};
 }
 function monthBooks(m){
   const {res,first}=engine(), r=res[m]; if(!r) return {before:true,first};
   const {rate,from}=rateFor(m);
-  const outT=c=>r.out[c].expense+r.out[c].advance+r.out[c].salary;
+  const outT=c=>r.out[c].expense+r.out[c].advance+r.out[c].salary+r.out[c].repay;
   const usesIQD=[r.open.IQD,r.in.IQD,outT("IQD"),r.end.IQD].some(v=>Math.abs(v)>0.0001)||r.counts.some(x=>x.c.iqd);
   if(usesIQD&&!rate) return {r,needRate:true,first};
   const to=(v,c)=>c==="USD"?v:v/rate, both=o=>round(to(o.IQD||0,"IQD")+to(o.USD||0,"USD"),"USD");
   const u={r,rate,rateFrom:from,first,
-    open:both(r.open), in:both(r.in),
+    open:0, rateChange:0, in:both(r.in),
     expense:both({IQD:r.out.IQD.expense,USD:r.out.USD.expense}), advance:both({IQD:r.out.IQD.advance,USD:r.out.USD.advance}),
-    salary:both({IQD:r.out.IQD.salary,USD:r.out.USD.salary}), totalOut:both({IQD:outT("IQD"),USD:outT("USD")}),
+    salary:both({IQD:r.out.IQD.salary,USD:r.out.USD.salary}), repay:both({IQD:r.out.IQD.repay,USD:r.out.USD.repay}), totalOut:both({IQD:outT("IQD"),USD:outT("USD")}),
     expected:both({IQD:r.open.IQD+r.in.IQD-outT("IQD"),USD:r.open.USD+r.in.USD-outT("USD")}), carried:both(r.end),
     counts:r.counts.map(x=>({...x, counted:both({IQD:x.c.iqd??x.before.IQD,USD:x.c.usd??x.before.USD}), should:both(x.before),
       diffUSD:round(to(x.diff.IQD||0,"IQD")+to(x.diff.USD||0,"USD"),"USD"), partial:x.c.iqd==null||x.c.usd==null}))};
   u.last=u.counts[u.counts.length-1]||null;
-  u.diffTotal=round(u.counts.reduce((t,x)=>t+x.diffUSD,0),"USD");
+  // opening = last month's closing, at last month's rate; a new rate on dinars really held is shown on its own line
+  const now=r.open.USD+(r.open.IQD?r.open.IQD/rate:0); u.open=round(r.openRate&&r.open.IQD?r.open.USD+r.open.IQD/r.openRate:now,"USD"); u.rateChange=round(now-u.open,"USD");
+  u.diffTotal=u.counts.length?round(u.carried-u.expected,"USD"):0;   // everything the counts in this month added or took away
   u.toUSD=v=>to(v.amount,v.currency);
   return u;
 }
@@ -1851,21 +1885,25 @@ function renderBooks(){
   const L=u.last;
   $("#bk-cards").innerHTML=`<div class="cur-card usd-card"><h3><span>Total in USD · ${monthLabel(m)}</span><span class="hint">IQD at ${fmtN(u.rate,"USD")} = $1${u.rateFrom?` (${u.rateFrom==="settings"?"from Settings":"same as "+monthLabel(u.rateFrom).split(" ")[0]})`:""}</span></h3>
     <div class="big"><div><span>Money in</span><b class="in">${usd(u.in)}</b></div><div><span>Money out</span><b class="out">${usd(u.totalOut)}</b></div>
-      <div><span>Ending balance (should have)</span><b>${usd(u.expected)}</b></div>
-      ${L?`<div><span>Counted in safe · ${L.c.date.slice(8)}/${L.c.date.slice(5,7)}</span><b>${usd(L.counted)}</b></div><div><span>Difference</span><b>${diffBadge(L.diffUSD)}</b></div>`:`<div><span>Counted in safe</span><b class="hint" style="font-size:15px;font-weight:600">No safe count yet</b></div>`}</div>
+      <div><span>Ending balance by the books</span><b>${usd(u.expected)}</b></div>
+      ${L?`<div><span>Counted in safe · ${L.c.date.slice(8)}/${L.c.date.slice(5,7)}</span><b>${usd(L.counted)}</b></div><div><span>Should have been, at that count</span><b>${usd(L.should)}</b></div><div><span>Difference</span><b>${diffBadge(L.diffUSD)}</b></div>`:`<div><span>Counted in safe</span><b class="hint" style="font-size:15px;font-weight:600">No safe count yet</b></div>`}</div>
     <div class="usd-cols"><table>
       <tr><td>Opening balance${m===first?" (starting cash)":""}</td><td class="num">${usd(u.open)}</td></tr>
+      ${u.rateChange?`<tr><td>New exchange rate on dinars held</td><td class="num">${signed(u.rateChange)}</td></tr>`:""}
       <tr><td class="in">Money in</td><td class="num in">+${usd(u.in)}</td></tr>
       <tr><td class="out">Money out</td><td class="num out">−${usd(u.totalOut)}</td></tr>
-      <tr class="total"><td>Ending balance (should have)</td><td class="num">${usd(u.expected)}</td></tr></table>
+      <tr class="total"><td>Ending balance by the books</td><td class="num">${usd(u.expected)}</td></tr>
+      ${u.counts.length?`<tr><td>Safe count corrections (${u.counts.length})</td><td class="num">${signed(u.diffTotal)}</td></tr><tr class="total"><td>Ending balance after counts</td><td class="num">${usd(u.carried)}</td></tr>`:""}</table>
     <table><tr class="sub"><td>Expenses</td><td class="num">${usd(u.expense)}</td></tr>
       <tr class="sub"><td>Advances</td><td class="num">${usd(u.advance)}</td></tr>
       <tr class="sub"><td>Salaries</td><td class="num">${usd(u.salary)}</td></tr>
+      ${u.repay?`<tr class="sub"><td>Repayments to staff</td><td class="num">${usd(u.repay)}</td></tr>`:""}
       <tr><td><b>Carried to ${monthLabel(addMonths(m,1)).split(" ")[0]}</b>${u.counts.length?` <span class="hint">(from the safe count)</span>`:""}</td><td class="num"><b>${usd(u.carried)}</b></td></tr></table></div></div>`;
   $("#bk-register").innerHTML=registerHTML(m,u);
   // ledger
   let d=`<h3 class="sec">Ledger · ${monthLabel(m)}</h3><div class="tablewrap"><table class="data" style="min-width:900px"><thead><tr><th>Date</th><th>Who</th><th>Description</th><th>Type</th><th class="num">IQD in</th><th class="num">IQD out</th><th class="num">USD in</th><th class="num">USD out</th><th class="num">Balance in USD</th></tr></thead><tbody>`;
   d+=`<tr><td colspan="8" class="hint">Opening balance</td><td class="num"><b>${usd(u.open)}</b></td></tr>`;
+  if(u.rateChange) d+=`<tr><td colspan="8" class="hint">New exchange rate on dinars held (${signed(u.rateChange)})</td><td class="num"><b>${usd(round(u.open+u.rateChange,"USD"))}</b></td></tr>`;
   u.r.lines.forEach(l=>{ const bal=usd(round(l.run.USD+l.run.IQD/u.rate,"USD"));
     if(l.count){ const c=l.count; d+=`<tr><td>${esc(c.date)}</td><td>${esc(c.who||"")}</td><td><i>Safe count${c.note?" – "+esc(c.note):""}</i></td><td>Safe count</td><td class="num" colspan="2">${c.iqd!=null?fmtN(c.iqd,"IQD")+" IQD":""}</td><td class="num" colspan="2">${c.usd!=null?"$"+fmtN(c.usd,"USD"):""}</td><td class="num"><b>${bal}</b></td></tr>`; return; }
     const e=l.e, dir=TYPES[e.type].dir, a=Math.abs(e.amount), I=e.currency==="IQD";
@@ -1873,7 +1911,7 @@ function renderBooks(){
   $("#bk-detail").innerHTML=d+`</tbody></table></div>`;
 }
 function registerHTML(m,u){
-  const list=u&&!u.needRate?u.counts:allCounts().filter(c=>inMonth(c.date,m)).map(c=>({c}));
+  const list=u&&!u.needRate?u.counts:allCounts().filter(c=>countMonth(c)===m).map(c=>({c}));
   if(!list.length) return `<div class="panel hint">No safe count recorded for ${monthLabel(m)}. Count the cash in the safe (usually on the last day of the month) and click <b>Record safe count</b>.</div>`;
   const srcTag=c=>({phone:"Phone",log:"Log",desk:"Desk"}[c.source]||"Desk");
   return `<div class="tablewrap reg"><table class="data" style="min-width:820px"><thead><tr><th>Date</th><th>Counted by</th><th class="num">IQD</th><th class="num">USD</th><th class="num">Total in USD</th><th class="num">Should have</th><th class="num">Difference</th><th>Note</th><th>From</th><th></th></tr></thead><tbody>${list.map(x=>{ const c=x.c;
@@ -1890,6 +1928,7 @@ function openCount(id, month){
   $("#c-date").value=c?c.date:(inMonth(today(),m)?today():`${m}-${String(dim).padStart(2,"0")}`);
   $("#c-who").value=c?c.who||"":(S.settings.payer||"");
   $("#c-iqd").value=c&&c.iqd!=null?fmtN(c.iqd,"IQD"):""; $("#c-usd").value=c&&c.usd!=null?fmtN(c.usd,"USD"):""; $("#c-note").value=c?c.note||"":"";
+  $("#c-when").value=c?c.when||"":$("#c-date").value.slice(8)==="01"?"start":"end";
   $("#c-delete").hidden=!c; dlg.showModal(); setTimeout(()=>$("#c-iqd").focus(),50);
 }
 function saveCount(){
@@ -1898,8 +1937,9 @@ function saveCount(){
   if(iqd==null&&usdv==null){ toast("Enter what's in the safe (put 0 for a currency that's empty)."); return; }
   const rec=Object.assign(countEditing||{id:uid(),source:"desk",time:new Date().toTimeString().slice(0,5)},
     {date, iqd:iqd??0, usd:usdv??0, who:$("#c-who").value.trim(), note:$("#c-note").value.trim()});
+  if($("#c-when").value) rec.when=$("#c-when").value;
   if(!countEditing) S.counts.push(rec);
-  $("#count-dlg").close(); save(); if(!inMonth(date,ui.month)) ui.month=date.slice(0,7); renderAll(); toast("Safe count saved.");
+  $("#count-dlg").close(); save(); ui.month=countMonth(rec); renderAll(); toast("Safe count saved.");
 }
 /* ---------- monthly report (print / PDF) ---------- */
 function reportHTML(){
@@ -1907,10 +1947,10 @@ function reportHTML(){
   if(u.before||u.needRate) return null;
   const list=u.r.lines.filter(l=>l.e).map(l=>l.e);
   let h=`<div class="report"><div class="rh"><div><h1>Cash Report · ${monthLabel(m)}</h1><div>${esc(st.orgName)}</div></div><div class="meta">Exchange rate: ${fmtN(u.rate,"USD")} IQD = $1<br>${S.books.source?"Source: "+esc(S.books.source)+"<br>":""}Printed ${esc(new Date().toLocaleString("en-GB"))}</div></div>`;
-  h+=`<table style="width:auto;margin-bottom:14px"><tbody><tr><td style="font-size:11pt;padding:6px 12px">Money in <b>${usd(u.in)}</b></td><td style="font-size:11pt;padding:6px 12px">Money out <b>${usd(u.totalOut)}</b></td><td style="font-size:12pt;padding:6px 12px;background:#efeaff">Ending balance <b>${usd(u.expected)}</b></td>${u.last?`<td style="font-size:11pt;padding:6px 12px">Counted <b>${usd(u.last.counted)}</b> · Difference <b>${u.last.diffUSD>0?"+":""}${usd(u.last.diffUSD)}</b></td>`:""}</tr></tbody></table>`;
+  h+=`<table style="width:auto;margin-bottom:14px"><tbody><tr><td style="font-size:11pt;padding:6px 12px">Money in <b>${usd(u.in)}</b></td><td style="font-size:11pt;padding:6px 12px">Money out <b>${usd(u.totalOut)}</b></td><td style="font-size:12pt;padding:6px 12px;background:#efeaff">Ending balance <b>${usd(u.carried)}</b></td>${u.last?`<td style="font-size:11pt;padding:6px 12px">Last count ${u.last.c.date}: <b>${usd(u.last.counted)}</b> · Difference <b>${signed(u.last.diffUSD)}</b></td>`:""}</tr></tbody></table>`;
   const row=(l,v,cls="")=>`<tr class="${cls}"><td>${l}</td><td class="n">${v}</td></tr>`;
-  h+=`<h2>Summary (US dollars)</h2><table style="width:60%"><tbody>`+row("Opening balance",usd(u.open))+row("Money in",usd(u.in))+row("Expenses",usd(u.expense))+row("Advances",usd(u.advance))+row("Salaries",usd(u.salary))
-    +row("Total money out",usd(u.totalOut),"t")+row("Ending balance (should have)",usd(u.expected),"t")+row("Counted in safe (actual)",u.last?usd(u.last.counted):"–")+row("Difference",u.last?(u.last.diffUSD>0?"+":"")+usd(u.last.diffUSD):"–","t")
+  h+=`<h2>Summary (US dollars)</h2><table style="width:60%"><tbody>`+row("Opening balance",usd(u.open))+(u.rateChange?row("New exchange rate on dinars held",signed(u.rateChange)):"")+row("Money in",usd(u.in))+row("Expenses",usd(u.expense))+row("Advances",usd(u.advance))+row("Salaries",usd(u.salary))+(u.repay?row("Repayments to staff",usd(u.repay)):"")
+    +row("Total money out",usd(u.totalOut),"t")+row("Ending balance by the books",usd(u.expected),"t")+row("Safe count corrections",u.last?signed(u.diffTotal):"no count")
     +row(`Carried to ${monthLabel(addMonths(m,1))}`,usd(u.carried))+`</tbody></table>`;
   if(u.counts.length) h+=`<h2>Safe counts</h2><table><thead><tr><th>Date</th><th>Counted by</th><th class="n">IQD</th><th class="n">USD</th><th class="n">Total in USD</th><th class="n">Should have</th><th class="n">Difference</th><th>Note</th></tr></thead><tbody>${u.counts.map(x=>`<tr><td>${x.c.date}</td><td>${esc(x.c.who||"")}</td><td class="n">${x.c.iqd!=null?fmtN(x.c.iqd,"IQD"):"–"}</td><td class="n">${x.c.usd!=null?fmtN(x.c.usd,"USD"):"–"}</td><td class="n">${usd(x.counted)}</td><td class="n">${usd(x.should)}</td><td class="n">${x.diffUSD>0?"+":""}${usd(x.diffUSD)}</td><td>${esc(x.c.note||"")}</td></tr>`).join("")}</tbody></table>`;
   const proj={}; list.filter(e=>TYPES[e.type].dir<0).forEach(e=>{ const p=(e.rc&&e.rc.project)||(e.type==="expense"?"(no project)":TYPES[e.type].label); proj[p]=(proj[p]||0)+u.toUSD(e); });
@@ -1970,9 +2010,9 @@ function reportXlsx(){
   const m=ui.month, u=monthBooks(m); if(u.before||u.needRate) return null;
   const $v=v=>({v:round(v,"USD"),s:4}), B=v=>({v,s:1}), list=u.r.lines.filter(l=>l.e);
   const summary={name:"Summary",widths:[34,18],rows:[[{v:`Cash report · ${monthLabel(m)}`,s:6}],[S.settings.orgName],[`Exchange rate: ${u.rate} IQD = $1`],[],
-    [B("In US dollars"),B("")],["Opening balance",$v(u.open)],["Money in",$v(u.in)],["Expenses",$v(u.expense)],["Advances",$v(u.advance)],["Salaries",$v(u.salary)],
-    [B("Total money out"),{v:round(u.totalOut,"USD"),s:5}],[B("Ending balance (should have)"),{v:round(u.expected,"USD"),s:5}],
-    ["Counted in safe (actual)",u.last?$v(u.last.counted):"–"],[B("Difference"),u.last?{v:u.last.diffUSD,s:5}:"–"],[`Carried to ${monthLabel(addMonths(m,1))}`,$v(u.carried)]]};
+    [B("In US dollars"),B("")],["Opening balance",$v(u.open)],...(u.rateChange?[["New exchange rate on dinars held",$v(u.rateChange)]]:[]),["Money in",$v(u.in)],["Expenses",$v(u.expense)],["Advances",$v(u.advance)],["Salaries",$v(u.salary)],...(u.repay?[["Repayments to staff",$v(u.repay)]]:[]),
+    [B("Total money out"),{v:round(u.totalOut,"USD"),s:5}],[B("Ending balance by the books"),{v:round(u.expected,"USD"),s:5}],
+    ["Safe count corrections",u.last?$v(u.diffTotal):"no count"],[`Carried to ${monthLabel(addMonths(m,1))}`,$v(u.carried)]]};
   const tx={name:"Transactions",widths:[12,18,36,12,9,14,13,13,14,16,18,16],rows:[["Date","Who","Description","Type","Currency","Amount","In (USD)","Out (USD)","Balance (USD)","Project","Business","Category"].map(B)]};
   list.forEach(l=>{ const e=l.e, dir=TYPES[e.type].dir, v=round(u.toUSD(e),"USD"), rc=e.rc||{};
     tx.rows.push([e.date,e.who,e.desc,TYPES[e.type].label,e.currency,{v:Math.abs(e.amount),s:e.currency==="USD"?3:2},dir>0?$v(v):"",dir<0?$v(v):"",$v(l.run.USD+l.run.IQD/u.rate),rc.project||"",rc.business||"",rc.category||""]); });
@@ -1995,6 +2035,8 @@ function myPersonId(){ return CL.on&&S.cloud.me ? S.cloud.me.id : "me"; }
 /* Who an advance / repayment / reimbursable expense belongs to. Older lines used "Mine" and "Reimb." only. */
 function personOf(e){
   if("personId" in e) return e.personId||null;
+  // older lines: keep the owner the cloud already has, whoever is signed in now
+  const rec=CL.on&&S.cloud.recs&&S.cloud.recs[e.id]; if(rec&&rec.person_id&&(e.type==="advance"||(e.type==="expense"&&e.reimb))) return rec.person_id;
   if((e.type==="advance"&&isMine(e))||(e.type==="expense"&&e.reimb)) return myPersonId();
   return null;
 }
@@ -2007,12 +2049,12 @@ function counts(e){ return e.type!=="skip" && (BAL_TYPES.includes(e.type)||(e.ty
 function sgn(e){ return e.type==="advance"||e.type==="repay"?1:-1; }
 function personEngine(pid){
   const ev=sorted(S.entries.filter(e=>e.date&&counts(e)&&personOf(e)===pid));
-  const run={IQD:0,USD:0}, res={}; let i=0;
+  const run={IQD:0,USD:0}, res={}; let i=0, lastRate=null;
   dataMonths().forEach(m=>{
-    const r={month:m,open:{...run},adv:{IQD:0,USD:0},spent:{IQD:0,USD:0},lines:[]};
+    const r={month:m,openRate:lastRate,open:{...run},adv:{IQD:0,USD:0},spent:{IQD:0,USD:0},lines:[]};
     while(i<ev.length && ev[i].date.slice(0,7)<=m){ const e=ev[i++], c=e.currency, a=Math.abs(e.amount), g=sgn(e);
       if(g>0) r.adv[c]+=a; else r.spent[c]+=a; run[c]+=g*a; r.lines.push({e,run:{...run}}); }
-    r.end={...run}; res[m]=r;
+    r.end={...run}; res[m]=r; lastRate=rateFor(m).rate; settle(run,lastRate);
   });
   return res;
 }
@@ -2023,7 +2065,8 @@ function personMonth(m,pid){
   const usesIQD=[r.open.IQD,r.adv.IQD,r.spent.IQD,r.end.IQD].some(v=>Math.abs(v)>0.0001);
   if(usesIQD&&!rate) return {r,needRate:true,pid};
   const to=(v,c)=>c==="USD"?v:v/rate, both=o=>round(to(o.IQD||0,"IQD")+to(o.USD||0,"USD"),"USD");
-  return {r,pid,rate,rateFrom:from,open:both(r.open),adv:both(r.adv),spent:both(r.spent),end:both(r.end),toUSD:e=>to(Math.abs(e.amount),e.currency),runUSD:x=>both(x)};
+  const now=r.open.USD+(r.open.IQD?r.open.IQD/rate:0), open=round(r.openRate&&r.open.IQD?r.open.USD+r.open.IQD/r.openRate:now,"USD");
+  return {r,pid,rate,rateFrom:from,open,rateChange:round(now-open,"USD"),adv:both(r.adv),spent:both(r.spent),end:both(r.end),toUSD:e=>to(Math.abs(e.amount),e.currency),runUSD:x=>both(x)};
 }
 const personalMonth=(m)=>personMonth(m,myPersonId());
 function holdText(v,pid){
@@ -2052,6 +2095,7 @@ function renderMine(){
     <div class="mine-big ${p.end<0?"in":""}">${holdText(p.end,ui.person)}</div>
     <div class="usd-cols" style="margin-top:10px"><table>
       <tr><td>Carried from ${monthLabel(addMonths(m,-1)).split(" ")[0]}</td><td class="num">${usd(p.open)}</td></tr>
+      ${p.rateChange?`<tr><td>New exchange rate on dinars</td><td class="num">${signed(p.rateChange)}</td></tr>`:""}
       <tr><td class="in">Advances and repayments to them</td><td class="num in">+${usd(p.adv)}</td></tr>
       <tr><td class="out">Spent on HOH, or returned</td><td class="num out">−${usd(p.spent)}</td></tr>
       <tr class="total"><td>Balance</td><td class="num">${usd(p.end)}</td></tr></table>
@@ -2068,7 +2112,7 @@ function peopleBalances(m){
 function renderAllPeople(){
   const m=ui.month; $("#adv-all-month").textContent=monthLabel(m);
   const rows=peopleBalances(m);
-  $("#adv-all").innerHTML=rows.length?`<div class="tablewrap"><table class="data" style="min-width:700px"><thead><tr><th>Person</th><th class="num">Carried in</th><th class="num">Given</th><th class="num">Spent / returned</th><th class="num">Balance</th><th></th></tr></thead><tbody>${rows.map(({p,u})=>`<tr><td><a href="#" data-person="${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td class="num">${usd(u.open)}</td><td class="num in">${usd(u.adv)}</td><td class="num out">${usd(u.spent)}</td><td class="num"><b>${usd(u.end)}</b></td><td class="hint">${u.end>0.005?"holds advance":u.end<-0.005?"HOH owes them":"square"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="panel hint">No advances yet in ${monthLabel(m)}.</div>`;
+  $("#adv-all").innerHTML=rows.length?`<div class="tablewrap"><table class="data" style="min-width:700px"><thead><tr><th>Person</th><th class="num">Carried in</th><th class="num">Given</th><th class="num">Spent / returned</th><th class="num">Balance</th><th></th></tr></thead><tbody>${rows.map(({p,u})=>`<tr><td><a href="#" data-person="${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td class="num">${usd(u.open)}${u.rateChange?` <span class="hint">(rate ${signed(u.rateChange)})</span>`:""}</td><td class="num in">${usd(u.adv)}</td><td class="num out">${usd(u.spent)}</td><td class="num"><b>${usd(u.end)}</b></td><td class="hint">${u.end>0.005?"holds advance":u.end<-0.005?"HOH owes them":"square"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="panel hint">No advances yet in ${monthLabel(m)}.</div>`;
 }
 function openAdvance(kind){
   const dlg=$("#adv-dlg"); dlg.dataset.kind=kind;
@@ -2094,7 +2138,7 @@ function mineHTML(pid){
   const m=ui.month, p=personMonth(m,pid); if(!p||p.needRate) return null;
   const who=personName(pid);
   let h=`<div class="report"><div class="rh"><div><h1>Advance statement · ${monthLabel(m)}</h1><div>${esc(who)} · ${esc(S.settings.orgName)}${CL.on?" · "+esc(locName()):""}</div></div><div class="meta">Exchange rate: ${fmtN(p.rate,"USD")} IQD = $1<br>Printed ${esc(new Date().toLocaleString("en-GB"))}</div></div>`;
-  h+=`<table style="width:60%"><tbody><tr><td>Carried from ${monthLabel(addMonths(m,-1))}</td><td class="n">${usd(p.open)}</td></tr><tr><td>Advances and repayments received</td><td class="n">${usd(p.adv)}</td></tr><tr><td>Spent on HOH, or returned</td><td class="n">${usd(p.spent)}</td></tr><tr class="t"><td>Balance</td><td class="n">${usd(p.end)}</td></tr><tr class="t"><td colspan="2">${holdText(p.end,pid)}</td></tr></tbody></table>`;
+  h+=`<table style="width:60%"><tbody><tr><td>Carried from ${monthLabel(addMonths(m,-1))}</td><td class="n">${usd(p.open)}</td></tr>${p.rateChange?`<tr><td>New exchange rate on dinars</td><td class="n">${signed(p.rateChange)}</td></tr>`:""}<tr><td>Advances and repayments received</td><td class="n">${usd(p.adv)}</td></tr><tr><td>Spent on HOH, or returned</td><td class="n">${usd(p.spent)}</td></tr><tr class="t"><td>Balance</td><td class="n">${usd(p.end)}</td></tr><tr class="t"><td colspan="2">${holdText(p.end,pid)}</td></tr></tbody></table>`;
   h+=`<h2>Lines</h2><table><thead><tr><th>Date</th><th>Description</th><th>Kind</th><th class="n">Amount</th><th class="n">USD</th><th class="n">Balance</th></tr></thead><tbody>${p.r.lines.map(l=>{ const e=l.e, g=sgn(e)>0; return `<tr><td>${e.date}</td><td>${esc(e.desc)}</td><td>${lineKind(e)}</td><td class="n">${fmtM(Math.abs(e.amount),e.currency)}</td><td class="n">${g?"+":"−"}${usd(round(p.toUSD(e),"USD"))}</td><td class="n">${usd(p.runUSD(l.run))}</td></tr>`; }).join("")}</tbody></table>`;
   return h+`<div class="sig"><div>${esc(who)}</div><div>Checked by</div></div></div>`+photoSlot(p.r.lines.map(l=>l.e).filter(Boolean));
 }
@@ -2103,7 +2147,7 @@ function mineXlsx(pid){
   const m=ui.month, p=personMonth(m,pid); if(!p||p.needRate) return null;
   const $v=v=>({v:round(v,"USD"),s:4}), B=v=>({v,s:1});
   return makeXlsx([{name:"Summary",widths:[38,16],rows:[[{v:`Advance statement · ${monthLabel(m)}`,s:6}],[personName(pid)],[`Exchange rate: ${p.rate} IQD = $1`],[],
-      ["Carried in",$v(p.open)],["Advances and repayments received",$v(p.adv)],["Spent on HOH, or returned",$v(p.spent)],[B("Balance"),{v:p.end,s:5}],[holdText(p.end,pid)]]},
+      ["Carried in",$v(p.open)],...(p.rateChange?[["New exchange rate on dinars",$v(p.rateChange)]]:[]),["Advances and repayments received",$v(p.adv)],["Spent on HOH, or returned",$v(p.spent)],[B("Balance"),{v:p.end,s:5}],[holdText(p.end,pid)]]},
     {name:"Lines",widths:[12,36,18,9,14,13,14],rows:[["Date","Description","Kind","Currency","Amount","USD","Balance (USD)"].map(B)].concat(p.r.lines.map(l=>{ const e=l.e, g=sgn(e)>0, v=round(p.toUSD(e),"USD");
       return [e.date,e.desc,lineKind(e),e.currency,{v:Math.abs(e.amount),s:e.currency==="USD"?3:2},$v(g?v:-v),$v(p.runUSD(l.run))]; }))}]);
 }
@@ -2142,22 +2186,22 @@ function renderReports(){
     card(`Full log (${nL} lines)`,"Every line for the month, all sources, as a spreadsheet.",`<button class="btn primary" data-rep="log-x"${nL?"":" disabled"}>Excel</button>`);
   // register, month by month
   const rows=registerRows();
-  $("#rep-register").innerHTML=`<div class="tablewrap"><table class="data" style="min-width:900px"><thead><tr><th>Month</th><th class="num">Opening</th><th class="num">Money in</th><th class="num">Money out</th><th class="num">Should have</th><th>Counted on</th><th class="num">Counted</th><th class="num">Difference</th><th class="num">Carried</th></tr></thead><tbody>${rows.slice().reverse().map(({m:mm,u})=>{
-      if(u.needRate) return `<tr><td><b>${monthLabel(mm)}</b></td><td colspan="8" class="hint">Enter this month’s exchange rate on the Books tab.</td></tr>`;
-      const L2=u.last; return `<tr${mm===m?' style="background:var(--soft)"':""}><td><b>${monthLabel(mm)}</b></td><td class="num">${usd(u.open)}</td><td class="num in">${usd(u.in)}</td><td class="num out">${usd(u.totalOut)}</td><td class="num">${usd(u.expected)}</td><td>${L2?esc(L2.c.date):'<span class="hint">no count</span>'}</td><td class="num">${L2?`<b>${usd(L2.counted)}</b>`:"–"}</td><td class="num">${L2?diffBadge(L2.diffUSD):""}</td><td class="num"><b>${usd(u.carried)}</b></td></tr>`; }).join("")}</tbody></table></div>`;
+  $("#rep-register").innerHTML=`<div class="tablewrap"><table class="data" style="min-width:900px"><thead><tr><th>Month</th><th class="num">Opening</th><th class="num">Money in</th><th class="num">Money out</th><th class="num">By the books</th><th>Last count</th><th class="num">Count corrections</th><th class="num">Carried</th></tr></thead><tbody>${rows.slice().reverse().map(({m:mm,u})=>{
+      if(u.needRate) return `<tr><td><b>${monthLabel(mm)}</b></td><td colspan="7" class="hint">Enter this month’s exchange rate on the Books tab.</td></tr>`;
+      const L2=u.last; return `<tr${mm===m?' style="background:var(--soft)"':""}><td><b>${monthLabel(mm)}</b></td><td class="num">${usd(u.open)}${u.rateChange?` <span class="hint">(rate ${signed(u.rateChange)})</span>`:""}</td><td class="num in">${usd(u.in)}</td><td class="num out">${usd(u.totalOut)}</td><td class="num">${usd(u.expected)}</td><td>${L2?esc(L2.c.date):'<span class="hint">no count</span>'}</td><td class="num">${L2?diffBadge(u.diffTotal):""}</td><td class="num"><b>${usd(u.carried)}</b></td></tr>`; }).join("")}</tbody></table></div>`;
   renderStaffReport();
   renderTelegram();
 }
 function registerHTMLReport(){
   const rows=registerRows().filter(x=>!x.u.needRate);
   return `<div class="report"><div class="rh"><div><h1>Safe count register</h1><div>${esc(S.settings.orgName)}</div></div><div class="meta">In US dollars at each month’s exchange rate<br>Printed ${esc(new Date().toLocaleString("en-GB"))}</div></div>
-  <table><thead><tr><th>Month</th><th class="n">Rate</th><th class="n">Opening</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">Should have</th><th>Counted on</th><th class="n">Counted</th><th class="n">Difference</th><th class="n">Carried</th></tr></thead><tbody>${rows.map(({m,u})=>`<tr><td>${monthLabel(m)}</td><td class="n">${fmtN(u.rate,"USD")}</td><td class="n">${usd(u.open)}</td><td class="n">${usd(u.in)}</td><td class="n">${usd(u.totalOut)}</td><td class="n">${usd(u.expected)}</td><td>${u.last?u.last.c.date:"–"}</td><td class="n">${u.last?usd(u.last.counted):"–"}</td><td class="n">${u.last?(u.last.diffUSD>0?"+":"")+usd(u.last.diffUSD):""}</td><td class="n">${usd(u.carried)}</td></tr>`).join("")}</tbody></table>
+  <table><thead><tr><th>Month</th><th class="n">Rate</th><th class="n">Opening</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">By the books</th><th>Last count</th><th class="n">Count corrections</th><th class="n">Carried</th></tr></thead><tbody>${rows.map(({m,u})=>`<tr><td>${monthLabel(m)}</td><td class="n">${fmtN(u.rate,"USD")}</td><td class="n">${usd(u.open)}</td><td class="n">${usd(u.in)}</td><td class="n">${usd(u.totalOut)}</td><td class="n">${usd(u.expected)}</td><td>${u.last?u.last.c.date:"–"}</td><td class="n">${u.last?signed(u.diffTotal):""}</td><td class="n">${usd(u.carried)}</td></tr>`).join("")}</tbody></table>
   <div class="sig"><div>Prepared by</div><div>Checked by</div></div></div>`;
 }
 function registerXlsx(){
   const B=v=>({v,s:1}), $v=v=>({v:round(v,"USD"),s:4});
-  const rows=[[{v:"Safe count register",s:6}],[S.settings.orgName],[],["Month","Rate (IQD/$)","Opening","Money in","Money out","Should have","Counted on","Counted","Difference","Carried"].map(B)];
-  registerRows().filter(x=>!x.u.needRate).forEach(({m,u})=>rows.push([monthLabel(m),{v:u.rate,s:2},$v(u.open),$v(u.in),$v(u.totalOut),$v(u.expected),u.last?u.last.c.date:"",u.last?$v(u.last.counted):"",u.last?{v:u.last.diffUSD,s:4}:"",$v(u.carried)]));
+  const rows=[[{v:"Safe count register",s:6}],[S.settings.orgName],[],["Month","Rate (IQD/$)","Opening","Money in","Money out","By the books","Last count","Count corrections","Carried"].map(B)];
+  registerRows().filter(x=>!x.u.needRate).forEach(({m,u})=>rows.push([monthLabel(m),{v:u.rate,s:2},$v(u.open),$v(u.in),$v(u.totalOut),$v(u.expected),u.last?u.last.c.date:"",u.last?$v(u.diffTotal):"",$v(u.carried)]));
   return makeXlsx([{name:"Register",widths:[16,12,13,13,13,13,12,13,13,13],rows}]);
 }
 async function saveAllMonth(){
@@ -2186,7 +2230,7 @@ function renderStaffReport(){
   $("#staff-h").textContent=`Staff advances · ${monthLabel(m)}`;
   const held=rows.reduce((t,x)=>t+Math.max(0,x.u.end),0), owed=rows.reduce((t,x)=>t+Math.max(0,-x.u.end),0);
   $("#rep-staff").innerHTML=rows.length?`<div class="row" style="margin-bottom:8px;gap:24px"><span>Advance money out with people: <b>${usd(round(held,"USD"))}</b></span><span>HOH owes people: <b class="out">${usd(round(owed,"USD"))}</b></span></div>
-    <div class="tablewrap"><table class="data" style="min-width:860px"><thead><tr><th>Person</th>${many?"<th>Location</th>":""}<th class="num">Carried in</th><th class="num">Given</th><th class="num">Spent / returned</th><th class="num">Balance</th><th></th><th>Statement</th></tr></thead><tbody>${rows.map(({p,u,loc})=>`<tr><td><b>${esc(p.name)}</b></td>${many?`<td>${esc(loc.name)}</td>`:""}<td class="num">${usd(u.open)}</td><td class="num in">${usd(u.adv)}</td><td class="num out">${usd(u.spent)}</td><td class="num"><b>${usd(u.end)}</b></td><td class="hint">${u.end>0.005?"holds advance":u.end<-0.005?"HOH owes them":"square"}</td><td style="white-space:nowrap"><button class="btn small" data-st="pdf" data-pid="${esc(p.id)}" data-loc="${esc(loc.id||"")}">PDF</button> <button class="btn small" data-st="xlsx" data-pid="${esc(p.id)}" data-loc="${esc(loc.id||"")}">Excel</button></td></tr>`).join("")}</tbody></table></div>`
+    <div class="tablewrap"><table class="data" style="min-width:860px"><thead><tr><th>Person</th>${many?"<th>Location</th>":""}<th class="num">Carried in</th><th class="num">Given</th><th class="num">Spent / returned</th><th class="num">Balance</th><th></th><th>Statement</th></tr></thead><tbody>${rows.map(({p,u,loc})=>`<tr><td><b>${esc(p.name)}</b></td>${many?`<td>${esc(loc.name)}</td>`:""}<td class="num">${usd(u.open)}${u.rateChange?` <span class="hint">(rate ${signed(u.rateChange)})</span>`:""}</td><td class="num in">${usd(u.adv)}</td><td class="num out">${usd(u.spent)}</td><td class="num"><b>${usd(u.end)}</b></td><td class="hint">${u.end>0.005?"holds advance":u.end<-0.005?"HOH owes them":"square"}</td><td style="white-space:nowrap"><button class="btn small" data-st="pdf" data-pid="${esc(p.id)}" data-loc="${esc(loc.id||"")}">PDF</button> <button class="btn small" data-st="xlsx" data-pid="${esc(p.id)}" data-loc="${esc(loc.id||"")}">Excel</button></td></tr>`).join("")}</tbody></table></div>`
     :`<div class="panel hint">No advances or reimbursable expenses in ${monthLabel(m)}.</div>`;
   // all locations (admins)
   const ov=$("#rep-overview");
@@ -2194,9 +2238,9 @@ function renderStaffReport(){
   const lines=S.cloud.locations.map(l=>withLocation(l.id,()=>{ const u=monthBooks(m), pb=peopleBalances(m);
     return {l,u,held:pb.reduce((t,x)=>t+Math.max(0,x.u.end),0),owed:pb.reduce((t,x)=>t+Math.max(0,-x.u.end),0)}; }));
   const ok=lines.filter(x=>!x.u.before&&!x.u.needRate), sum=k=>round(ok.reduce((t,x)=>t+(k(x)||0),0),"USD");
-  ov.innerHTML=`<h3 class="sec" style="margin-top:0">All locations · ${monthLabel(m)}</h3><div class="tablewrap" style="margin-bottom:18px"><table class="data" style="min-width:900px"><thead><tr><th>Location</th><th class="num">Money in</th><th class="num">Money out</th><th class="num">Should have</th><th>Counted on</th><th class="num">Counted</th><th class="num">Difference</th><th class="num">Carried</th><th class="num">Out with people</th><th class="num">Owed to people</th></tr></thead><tbody>${lines.map(({l,u,held,owed})=>u.before||u.needRate?`<tr><td><b>${esc(l.name)}</b></td><td colspan="9" class="hint">${u.needRate?"Needs this month’s exchange rate.":"Books start later."}</td></tr>`:
-      `<tr><td><b>${esc(l.name)}</b></td><td class="num in">${usd(u.in)}</td><td class="num out">${usd(u.totalOut)}</td><td class="num">${usd(u.expected)}</td><td>${u.last?esc(u.last.c.date):'<span class="hint">no count</span>'}</td><td class="num">${u.last?usd(u.last.counted):"–"}</td><td class="num">${u.last?diffBadge(u.last.diffUSD):""}</td><td class="num"><b>${usd(u.carried)}</b></td><td class="num">${usd(round(held,"USD"))}</td><td class="num">${usd(round(owed,"USD"))}</td></tr>`).join("")}
-      <tr style="font-weight:700"><td>All HOH</td><td class="num">${usd(sum(x=>x.u.in))}</td><td class="num">${usd(sum(x=>x.u.totalOut))}</td><td class="num">${usd(sum(x=>x.u.expected))}</td><td></td><td></td><td></td><td class="num">${usd(sum(x=>x.u.carried))}</td><td class="num">${usd(sum(x=>x.held))}</td><td class="num">${usd(sum(x=>x.owed))}</td></tr></tbody></table></div>`;
+  ov.innerHTML=`<h3 class="sec" style="margin-top:0">All locations · ${monthLabel(m)}</h3><div class="tablewrap" style="margin-bottom:18px"><table class="data" style="min-width:900px"><thead><tr><th>Location</th><th class="num">Money in</th><th class="num">Money out</th><th class="num">By the books</th><th>Last count</th><th class="num">Count corrections</th><th class="num">Carried</th><th class="num">Out with people</th><th class="num">Owed to people</th></tr></thead><tbody>${lines.map(({l,u,held,owed})=>u.before||u.needRate?`<tr><td><b>${esc(l.name)}</b></td><td colspan="9" class="hint">${u.needRate?"Needs this month’s exchange rate.":"Books start later."}</td></tr>`:
+      `<tr><td><b>${esc(l.name)}</b></td><td class="num in">${usd(u.in)}</td><td class="num out">${usd(u.totalOut)}</td><td class="num">${usd(u.expected)}</td><td>${u.last?esc(u.last.c.date):'<span class="hint">no count</span>'}</td><td class="num">${u.last?diffBadge(u.diffTotal):""}</td><td class="num"><b>${usd(u.carried)}</b></td><td class="num">${usd(round(held,"USD"))}</td><td class="num">${usd(round(owed,"USD"))}</td></tr>`).join("")}
+      <tr style="font-weight:700"><td>All HOH</td><td class="num">${usd(sum(x=>x.u.in))}</td><td class="num">${usd(sum(x=>x.u.totalOut))}</td><td class="num">${usd(sum(x=>x.u.expected))}</td><td></td><td></td><td class="num">${usd(sum(x=>x.u.carried))}</td><td class="num">${usd(sum(x=>x.held))}</td><td class="num">${usd(sum(x=>x.owed))}</td></tr></tbody></table></div>`;
 }
 function staffXlsx(){
   const m=ui.month, rows=staffRows(m), B=v=>({v,s:1}), $v=v=>({v:round(v,"USD"),s:4});
@@ -2478,9 +2522,11 @@ function bind(){
   $("#count-add").addEventListener("click",()=>openCount(null,ui.month));
   $("#bk-register").addEventListener("click",e=>{ const id=e.target.dataset.countEdit; if(id) openCount(id); });
   $("#c-save").addEventListener("click",saveCount);
+  $("#c-date").addEventListener("change",()=>{ if(!countEditing) $("#c-when").value=$("#c-date").value.slice(8)==="01"?"start":"end"; });
   $$("[data-count]").forEach(b=>b.addEventListener("click",()=>$("#count-dlg").close()));
   $("#c-delete").addEventListener("click",()=>{ if(!countEditing||!confirm("Delete this safe count?")) return; S.counts=S.counts.filter(c=>c!==countEditing); $("#count-dlg").close(); save(); renderAll(); });
-  $("#reminder-slot").addEventListener("click",e=>{ const m=e.target.dataset.remind; if(m) openCount(null,m); });
+  $("#reminder-slot").addEventListener("click",e=>{ const k=e.target.dataset.remind; if(k==="count") openCount(null,thisMonth()); if(k==="report") setTab("reports");
+    if(k==="done"){ S.remDone={...(S.remDone||{}),[CL.on?S.cloud.locId:"local"]:today()}; save(); renderReminder(); toast("Weekly report marked as done."); } });
   $("#m-prev").addEventListener("click",()=>{ const ms=dataMonths(), i=ms.indexOf(ui.month); if(i>0) setMonth(ms[i-1]); });
   $("#m-next").addEventListener("click",()=>{ const ms=dataMonths(), i=ms.indexOf(ui.month); if(i<ms.length-1) setMonth(ms[i+1]); });
   $("#m-select").addEventListener("change",e=>{ if(e.target.value==="__other"){ e.target.value=ui.month; const j=$("#m-jump"); j.hidden=false; j.focus(); try{ j.showPicker(); }catch(_){} return; } setMonth(e.target.value); });
@@ -2563,7 +2609,7 @@ function bind(){
   setupSigPad();
   $("#phones-btn").addEventListener("click",()=>{ if(CL.on) syncNow({render:true}); else openSettings("cloud"); });
   $("[data-close]",dlg).addEventListener("click",()=>dlg.close());
-  $$("[data-s]",dlg).forEach(el=>el.addEventListener("input",()=>{ S.settings[el.dataset.s]=el.value; if(CL.on&&SHARED_SETTINGS.includes(el.dataset.s)) S.cloud.settingsTouched=true; save(); renderCounts(); }));
+  $$("[data-s]",dlg).forEach(el=>el.addEventListener("input",()=>{ S.settings[el.dataset.s]=el.value; if(CL.on&&SHARED_SETTINGS.includes(el.dataset.s)) S.cloud.settingsTouched=true; save(); renderCounts(); renderReminder(); }));
   dlg.addEventListener("close",()=>renderAll());
   $("#backup-save").addEventListener("click",async()=>{
     if(NATIVE){ const path=`backups/Zip-Receipt-backup-${today()}.json`; try{ await native({cmd:"write",path,text:JSON.stringify(S,null,1)}); toast("Backup saved in Documents/Zip_Receipt/backups",7000,{label:"Show in folder",fn:()=>native({cmd:"reveal",path})}); }catch(e){ toast("Couldn’t save backup: "+(e.message||e)); } return; }
