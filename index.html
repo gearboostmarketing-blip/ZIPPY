@@ -456,6 +456,11 @@ body[data-role="staff"] #tab-home .only-wide{display:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}html,body{max-width:100%;overflow-x:clip}button,a,label{touch-action:manipulation}}
 #ax-zoho{border:1px solid var(--line);border-radius:8px;padding:12px 14px}#ax-zoho summary{cursor:pointer;font-weight:600}#ax-zoho[open] summary{margin-bottom:12px}#ax-zoho p{margin:8px 0}#ax-zoho .chk{align-items:flex-start}#ax-zoho .chk .hint{display:block}#ax-usd{font-weight:400}#ax-usd:empty{display:none}
 .zt{min-width:1500px}.zt td,.zt tbody th{padding:8px 10px 8px 0;vertical-align:middle}.zt select,.zt input[type=text]{width:100%;min-width:130px;max-width:190px;height:36px;padding:0 8px;font-size:14px}.zt input[type=checkbox]{width:18px;height:18px}.zt th[scope],.zt tbody th{min-width:150px;max-width:220px}.zt td{white-space:nowrap}.zt thead th:first-child,.zt tbody td:first-child{padding-left:0}.zt .plain{white-space:normal;text-align:left}
+.pick{display:block;cursor:pointer;min-width:0}.pick select{pointer-events:none;width:100%}
+#cat-dlg{position:fixed;margin:0;padding:0;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);overflow:hidden}#cat-dlg::backdrop{background:rgba(15,13,21,.18)}#cat-dlg .cp{display:flex;flex-direction:column;max-height:inherit}.cp-top{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line)}#cat-q{flex:1;min-width:0;height:42px;padding:0 12px;font-size:16px}.cp-top .btn{height:42px}
+#cat-list{overflow:auto;padding:6px;overscroll-behavior:contain}#cat-list button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}#cat-list button:hover{background:var(--hover)}#cat-list button[aria-selected="true"]{background:var(--accent-soft)}#cat-list b{font-weight:700}#cat-list p{padding:10px;margin:0}.cp-h{padding:10px 10px 4px;font-size:12.5px;color:var(--muted);font-weight:500}#cat-list button>.hint{flex:none}
+@media(max-width:860px){#cat-dlg{inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0}#cat-dlg .cp{height:100%}#cat-list button{min-height:48px;font-size:16px}}
+@media(min-width:861px){.cp-top .btn{display:none}}
 </style>
 <style id="page-style"></style>
 </head>
@@ -467,7 +472,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
   <p class="hint" style="margin:0">Joining for the first time? Open the invite link you were sent.</p></form></div>
 <div class="app">
 <aside class="sidebar">
-  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.4</span><span id="org-short"></span></div></div>
+  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.5</span><span id="org-short"></span></div></div>
   <div class="sidebar__loc"><select id="loc-select" class="locsel" hidden aria-label="Location"></select></div>
   <nav class="tabs" role="tablist" aria-label="Main">
     <button role="tab" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Today</button>
@@ -712,7 +717,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
         <div class="row"><button class="btn" id="sig-clear">Clear</button><button class="btn" id="sig-upload-btn">Upload a photo</button><input type="file" id="sig-upload" accept="image/*" hidden><div class="spacer"></div><button class="btn primary" id="sig-save">Save signature</button></div><span class="hint">Sign with a finger, mouse or trackpad, or upload a photo of a signature on white paper.</span></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Zoho</h3><p class="hint" id="set-zoho">Category matching, report names and the connection.</p></div><button class="btn" data-go="zoho">Open Zoho</button></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Backup file</h3><p class="hint">A copy of this location’s books to keep on your computer.</p></div><div class="row"><button class="btn not-hosted" id="backup-load">Open a backup</button><button class="btn" id="backup-save">Save a backup</button><input type="file" id="backup-file" accept=".json" hidden></div></div></div>
-    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.4</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
+    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.5</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
     <p class="hint" style="text-align:center;margin:0">ZIPPY <span class="ver"></span></p>
   </div>
 </section>
@@ -787,6 +792,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
       <label class="chk" id="ax-personal-row"><input type="checkbox" id="ax-personal"> <span>Personal Expense (Iraq Use)<span class="hint" id="ax-personal-hint"></span></span></label></details>
     <label class="f">Note<input type="text" id="ax-note" placeholder="optional"></label></div>
   <div class="df"><button type="button" class="btn danger" id="ax-del" hidden>Delete</button><button type="button" class="btn primary" id="ax-save">Save expense</button></div></form></dialog>
+<dialog id="cat-dlg" aria-label="Pick a category"><div class="cp"><div class="cp-top"><input type="text" id="cat-q" placeholder="Search categories" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cat-list" aria-label="Search categories"><button type="button" class="btn" data-cpx>Cancel</button></div><div id="cat-list" role="listbox" aria-label="Categories"></div></div></dialog>
 <input type="file" accept="image/*" id="quick-photo" hidden>
 <div id="print-root"></div>
 
@@ -834,7 +840,7 @@ const DEFAULT_SETTINGS = {
   remMonth:"1", remCount:"5", remReport:"5", remFile:"5", filing:"Original filed, Copy stored"   // monthly count on the 1st, weekly count and report on Friday
 };
 
-const APP_VERSION = "3.4";
+const APP_VERSION = "3.5";
 const UPDATE_REPO = "__UPDATE_REPO__";   // filled in by the GitHub build, e.g. "you/zip-receipt"
 let S = { settings:{...DEFAULT_SETTINGS}, entries:[], sources:[], books:{}, counts:[], monthRates:{}, opening:null, viewMonth:"" };
 const ui = { tab:"import", entFilter:"all", entSearch:"", entSource:"", rcFilter:"all", rcGroup:"safe", month:"" };
@@ -1915,8 +1921,34 @@ function catOptions(val){
   const o=c=>{ const on=c===v&&!used; if(on) used=true; return `<option value="${esc(c)}"${on?" selected":""}>${esc(c)}</option>`; };
   return `<option value="">Pick a category</option>${v&&v!==hit?`<option value="${esc(v)}" selected>${esc(v)}${hit?"":(w=>w?` (${esc(w)} in Zoho)`:" (not in Zoho)")(inZohoCats(zs().cats[v]||zohoLearned()[v.toLowerCase()]))}</option>`:""}${top.length?`<optgroup label="Used most">${top.map(o).join("")}</optgroup>`:""}<optgroup label="All of Zoho’s">${all.map(o).join("")}</optgroup>`;
 }
-const catField=(attrs,val)=>zohoCats().length?`<select ${attrs}>${catOptions(val)}</select>`:`<input type="text" ${attrs} value="${esc(val||"")}" list="dl-category">`;
-function setCat(sel,val){ const el=$(sel), t=document.createElement("template"); t.innerHTML=catField(`id="${el.id}"${el.disabled?" disabled":""}`,val); el.replaceWith(t.content.firstChild); }
+const catField=(attrs,val)=>zohoCats().length?`<span class="pick" data-pickcat><select ${attrs}>${catOptions(val)}</select></span>`:`<input type="text" ${attrs} value="${esc(val||"")}" list="dl-category">`;
+function setCat(sel,val){ const el=$(sel), t=document.createElement("template"); t.innerHTML=catField(`id="${el.id}"${el.disabled?" disabled":""}`,val); (el.closest(".pick")||el).replaceWith(t.content.firstChild); }
+/* Search the categories: a list over the box, filtered as you type. The box underneath keeps the value, so nothing else has to know. */
+const CP={sel:null,i:0,list:[]};
+function openCatPick(sel,q=""){
+  if(!sel||sel.disabled) return; CP.sel=sel; CP.i=0; const d=$("#cat-dlg"), r=sel.getBoundingClientRect(), wide=innerWidth>860; d.showModal(); $("#cat-q").value=q; catPickList();
+  if(wide){ const w=Math.max(r.width,320), h=Math.min(420,innerHeight-24); d.style.cssText=`left:${Math.max(12,Math.min(r.left,innerWidth-w-12))}px;top:${Math.max(12,Math.min(r.top,innerHeight-h-12))}px;width:${w}px;max-height:${h}px`; } else d.style.cssText="";
+  $("#cat-q").focus();
+}
+function catPickList(){
+  const raw=$("#cat-q").value.trim(), q=raw.toLowerCase().split(/\s+/).filter(Boolean), names=[...CP.sel.querySelectorAll('optgroup[label^="All"] option')].map(o=>o.value), top=[...CP.sel.querySelectorAll('optgroup[label^="Used"] option')].map(o=>o.value), old={};
+  Object.entries({...zohoLearned(),...zs().cats}).forEach(([k,v])=>{ const c=inZohoCats(v); if(c) old[c]=(old[c]||"")+" "+k.toLowerCase(); });   // the names used before find Zoho's too
+  const score=c=>{ const l=c.toLowerCase(); return q.every(w=>l.includes(w))?(l.startsWith(raw.toLowerCase())?0:q.every(w=>new RegExp("(^|[^a-z])"+w.replace(/[^a-z0-9]/g,"\\$&")).test(l))?1:2):q.every(w=>(l+" "+(old[c]||"")).includes(w))?3:9; };
+  CP.list=q.length?names.map(c=>[c,score(c)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||top.includes(b[0])-top.includes(a[0])||a[0].localeCompare(b[0])).map(x=>x[0]):[...top,...names.filter(c=>!top.includes(c))]; CP.i=Math.max(0,Math.min(CP.i,CP.list.length-1));
+  const cur=CP.sel.value, bold=c=>{ const i=raw?c.toLowerCase().indexOf(raw.toLowerCase()):-1; return i<0?esc(c):esc(c.slice(0,i))+"<b>"+esc(c.slice(i,i+raw.length))+"</b>"+esc(c.slice(i+raw.length)); };
+  $("#cat-list").innerHTML=CP.list.length?CP.list.map((c,i)=>`${!q.length&&top.length&&(i===0||i===top.length)?`<div class="cp-h">${i?"All of Zoho’s":"Used most"}</div>`:""}<button type="button" role="option" id="cp-${i}" data-cp="${i}" aria-selected="${i===CP.i}">${bold(c)}${c===cur?`<span class="hint">picked</span>`:""}</button>`).join(""):`<p class="hint">No Zoho category matches “${esc(raw)}”.</p>`;
+  $("#cat-q").setAttribute("aria-activedescendant","cp-"+CP.i);
+}
+function catPickMove(n){ CP.i=Math.max(0,Math.min(CP.list.length-1,CP.i+n)); $$("#cat-list [data-cp]").forEach((b,i)=>b.setAttribute("aria-selected",i===CP.i)); $("#cp-"+CP.i)?.scrollIntoView({block:"nearest"}); $("#cat-q").setAttribute("aria-activedescendant","cp-"+CP.i); }
+function catPickDone(i){ const c=CP.list[i], sel=CP.sel; $("#cat-dlg").close(); if(!c||!sel||!sel.isConnected) return; sel.value=c; ["input","change"].forEach(t=>sel.dispatchEvent(new Event(t,{bubbles:true}))); sel.focus({preventScroll:true}); }
+function bindCatPick(){
+  document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-pickcat]"); if(!b) return; ev.preventDefault(); openCatPick($("select",b)); });
+  document.addEventListener("keydown",ev=>{ const s=ev.target; if(!s.matches||!s.matches("[data-pickcat] select")||ev.ctrlKey||ev.metaKey||ev.altKey) return; const ch=ev.key.length===1&&ev.key!==" "; if(!ch&&!["Enter"," ","ArrowDown","ArrowUp"].includes(ev.key)) return; ev.preventDefault(); openCatPick(s,ch?ev.key:""); });
+  $("#cat-q").addEventListener("input",()=>{ CP.i=0; catPickList(); $("#cat-list").scrollTop=0; });
+  $("#cat-q").addEventListener("keydown",ev=>{ if(ev.key==="ArrowDown"){ ev.preventDefault(); catPickMove(1); } else if(ev.key==="ArrowUp"){ ev.preventDefault(); catPickMove(-1); } else if(ev.key==="Enter"){ ev.preventDefault(); catPickDone(CP.i); } });
+  $("#cat-list").addEventListener("click",ev=>{ const b=ev.target.closest("[data-cp]"); if(b) catPickDone(+b.dataset.cp); });
+  $("#cat-dlg").addEventListener("click",ev=>{ if(ev.target.id==="cat-dlg"||ev.target.closest("[data-cpx]")) $("#cat-dlg").close(); });
+}
 async function zohoCategorySuggestions(){   // in Zoho settings, suggest the organisation’s real categories
   if(!CL.on) return; const st=await zohoStatus(); if(!st||!st.connected) return;
   try{ ZC.lookup=ZC.lookup||await zfn("lookup"); }catch(e){ return; }
@@ -3272,7 +3304,7 @@ function bind(){
   $("main").addEventListener("pointermove",e=>{ const t=e.target.dataset&&e.target.dataset.tip; if(t) showTip(t,e.clientX,e.clientY); else tip.hidden=true; }); $("main").addEventListener("pointerleave",()=>tip.hidden=true);
   $("main").addEventListener("focusin",e=>{ const t=e.target.dataset&&e.target.dataset.tip; if(t){ const b=e.target.getBoundingClientRect(); showTip(t,b.left+b.width/2,b.top+20); } }); $("main").addEventListener("focusout",()=>tip.hidden=true);
   $("#zh-settings").addEventListener("click",openZoho); bindZohoPage();
-  bindAnalytics();
+  bindAnalytics(); bindCatPick();
   $("#zh-direct").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
     if(b.dataset.zsend) sendToZoho(b.dataset.zsend);
     if(b.dataset.zcompare) compareZoho(b.dataset.zcompare);
