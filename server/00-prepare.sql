@@ -6,6 +6,7 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname='zippy_api') then create role zippy_api login noinherit; end if;
   if not exists (select 1 from pg_roles where rolname='supabase_auth_admin') then create role supabase_auth_admin login createrole; end if;
 end $$;
+alter role service_role bypassrls;
 grant anon, authenticated, service_role to zippy_api;
 create schema if not exists extensions; create extension if not exists pgcrypto schema extensions;
 create schema if not exists auth authorization supabase_auth_admin;
