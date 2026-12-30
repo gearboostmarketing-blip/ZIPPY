@@ -461,6 +461,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
 #cat-list{overflow:auto;padding:6px;overscroll-behavior:contain}#cat-list button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}#cat-list button:hover{background:var(--hover)}#cat-list button[aria-selected="true"]{background:var(--accent-soft)}#cat-list b{font-weight:700}#cat-list p{padding:10px;margin:0}.cp-h{padding:10px 10px 4px;font-size:12.5px;color:var(--muted);font-weight:500}#cat-list button>.hint{flex:none}
 @media(max-width:860px){#cat-dlg{inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0}#cat-dlg .cp{height:100%}#cat-list button{min-height:48px;font-size:16px}}
 @media(min-width:861px){.cp-top .btn{display:none}}
+.zneed{padding:14px 0;border-bottom:1px solid var(--line)}.zneed label.f{margin-top:8px}.zneed select{width:100%;height:42px}
 </style>
 <style id="page-style"></style>
 </head>
@@ -472,7 +473,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
   <p class="hint" style="margin:0">Joining for the first time? Open the invite link you were sent.</p></form></div>
 <div class="app">
 <aside class="sidebar">
-  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.5</span><span id="org-short"></span></div></div>
+  <div class="sidebar__top"><div class="brand"><span class="bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.1L9.8 22l8.7-11.4h-6.1L13.2 2z"/></svg></span><b>ZIPPY</b><span class="ver">v3.6</span><span id="org-short"></span></div></div>
   <div class="sidebar__loc"><select id="loc-select" class="locsel" hidden aria-label="Location"></select></div>
   <nav class="tabs" role="tablist" aria-label="Main">
     <button role="tab" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>Today</button>
@@ -717,7 +718,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (max-width:860px
         <div class="row"><button class="btn" id="sig-clear">Clear</button><button class="btn" id="sig-upload-btn">Upload a photo</button><input type="file" id="sig-upload" accept="image/*" hidden><div class="spacer"></div><button class="btn primary" id="sig-save">Save signature</button></div><span class="hint">Sign with a finger, mouse or trackpad, or upload a photo of a signature on white paper.</span></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Zoho</h3><p class="hint" id="set-zoho">Category matching, report names and the connection.</p></div><button class="btn" data-go="zoho">Open Zoho</button></div></div>
     <div class="card books-only"><div class="set-line"><div><h3>Backup file</h3><p class="hint">A copy of this location’s books to keep on your computer.</p></div><div class="row"><button class="btn not-hosted" id="backup-load">Open a backup</button><button class="btn" id="backup-save">Save a backup</button><input type="file" id="backup-file" accept=".json" hidden></div></div></div>
-    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.5</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
+    <div class="card not-hosted"><h3>Updates</h3><div class="set-line"><span id="upd-status" class="hint">ZIPPY v3.6</span><button class="btn" id="upd-check">Check for updates</button></div><div class="set-grid"><label class="f full">GitHub repository for updates<input type="text" data-s="updateRepo"></label><label class="f full">Phone app address (invite links open this)<input type="text" data-s="phoneUrl"></label></div></div>
     <p class="hint" style="text-align:center;margin:0">ZIPPY <span class="ver"></span></p>
   </div>
 </section>
@@ -840,7 +841,7 @@ const DEFAULT_SETTINGS = {
   remMonth:"1", remCount:"5", remReport:"5", remFile:"5", filing:"Original filed, Copy stored"   // monthly count on the 1st, weekly count and report on Friday
 };
 
-const APP_VERSION = "3.5";
+const APP_VERSION = "3.6";
 const UPDATE_REPO = "__UPDATE_REPO__";   // filled in by the GitHub build, e.g. "you/zip-receipt"
 let S = { settings:{...DEFAULT_SETTINGS}, entries:[], sources:[], books:{}, counts:[], monthRates:{}, opening:null, viewMonth:"" };
 const ui = { tab:"import", entFilter:"all", entSearch:"", entSource:"", rcFilter:"all", rcGroup:"safe", month:"" };
@@ -1834,10 +1835,23 @@ async function compareZoho(group){
   }catch(e){ $$(".toast").forEach(x=>x.remove()); toast(e.message,8000); }
   finally{ ZC.busy=false; renderZohoDirect(); }
 }
-async function sendToZoho(group){
+/* Anything Zoho would turn away gets fixed here, before the send, instead of coming back as an error. */
+function zohoReady(g){
+  const f=Zf(), bad=f?zohoLines(g,ui.month).filter(e=>!(ZC.all&&ZC.all.links.some(l=>l.entry_id===e.id))&&zMissing(e).length):[]; if(!bad.length) return true;
+  const n=zohoLines(g,ui.month).length; zohoDialog(`${bad.length} line${bad.length===1?" needs":"s need"} something first`,`<p class="hint" style="margin-top:0">Pick what’s missing, then send. Each choice is saved on the line.</p>${bad.map(e=>{ const m=zMissing(e); return `<div class="zneed" data-id="${esc(e.id)}"><div class="row" style="justify-content:space-between"><b>${esc(e.desc||"Expense")}</b><b>${fmtM(Math.abs(e.amount),e.currency)}</b></div><p class="hint" style="margin:2px 0 8px">${esc(niceDate(e.date))}</p>
+    ${m.includes("category")?`<label class="f">Category${catField('data-zn="category"',(e.rc||{}).category)}</label>`:""}${m.includes("project")?`<label class="f">Project<select data-zn="project">${zOpts(f.projects,(e.rc||{}).project||"","Pick a project")}</select></label>`:""}${m.includes("fund")?`<label class="f">Fund<select data-zn="fund">${zOpts(f.funds,zFund(e),"Pick a fund")}</select></label>`:""}<button class="lnk" data-zn-out style="margin-top:8px">Not for Zoho</button></div>`; }).join("")}
+    <div class="row" style="margin-top:18px"><button class="btn primary" data-zn-send="${g}">Save and send</button>${n>bad.length?`<button class="btn" data-zn-rest="${g}">Send the other ${n-bad.length} now</button>`:""}</div>`); return false;
+}
+function zohoNeedSave(){ let left=0; $$("#zr-body .zneed").forEach(d=>{ const e=S.entries.find(x=>x.id===d.dataset.id); if(!e||outOfZoho(e)) return; $$("[data-zn]",d).forEach(x=>{ if(x.value) getRc(e)[x.dataset.zn]=x.value; }); if(zMissing(e).length) left++; }); save(); return left; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-zn-send],[data-zn-rest],[data-zn-out]"); if(!b) return;
+  if("znOut" in b.dataset){ const d=b.closest(".zneed"), e=S.entries.find(x=>x.id===d.dataset.id); if(e){ e.noZoho=true; save(); d.innerHTML=`<p class="hint" style="margin:0">${esc(e.desc)} stays out of Zoho.</p>`; d.classList.remove("zneed"); } return; }
+  const left=zohoNeedSave(); if(b.dataset.znSend&&left){ toast(`${left} still need${left===1?"s":""} a pick.`); return; } $("#zr-dlg").close(); renderAll(); sendToZoho(b.dataset.znSend||b.dataset.znRest,false,!!b.dataset.znRest); });
+async function sendToZoho(group,_,rest){
   if(ZC.busy) return; const m=ui.month, label=group==="personal"?"personal":"safe";
   const st=await zohoStatus(true); if(!st||!st.connected){ toast(st&&st.error?st.error:"Connect Zoho first."); renderZohoDirect(); return; }
   let p; try{ p=zohoPayload(group,m); }catch(e){ toast(e.message,8000); return; }
+  if(!rest&&!zohoReady(group)) return;
+  if(p&&rest){ const no=new Set(p.entries.filter(e=>zMissing(e).length).map(e=>e.id)); p.lines=p.lines.filter(l=>!no.has(l.id)); p.entries=p.entries.filter(e=>!no.has(e.id)); if(!p.lines.length) p=null; }
   if(!p){ toast(`No ${group==="personal"?"reimbursable (personal)":"safe"} expenses in ${monthLabel(m)}.`); return; }
   if(zs().catMode!=="zippy"&&!confirm("Zoho needs a real category on every expense, and your Zoho settings leave categories empty or use a placeholder. Send anyway?")) return;
   ZC.busy=true; renderZohoDirect();
@@ -2881,7 +2895,7 @@ function renderRepZoho(){
   box.innerHTML=`<section class="card" style="margin-bottom:20px"><h3>Zoho reports for ${monthLabel(m)}</h3>${ZC.repErr&&!ZC.all?`<p class="hint" style="margin:6px 0 0">${esc(ZC.repErr)}</p>`:""}${body?`<div class="look">${body}</div>`:`<p class="hint" style="margin:6px 0 0">No expenses to send this month.</p>`}</section>`;
 }
 function zohoFull(g){
-  let p; try{ p=zohoPayload(g,ui.month); }catch(e){ toast(e.message,8000); return; } if(!p) return;
+  let p; try{ p=zohoPayload(g,ui.month); }catch(e){ toast(e.message,8000); return; } if(!p) return; if(!zohoReady(g)) return;
   const t=round(p.lines.reduce((a,l)=>a+(l.currency==="USD"?l.amount:l.amount*l.rate),0),"USD");
   if(confirm(`Send “${p.report.name}” to Zoho?\n\n${p.lines.length} lines, ${usd(t)}, with receipts${g==="safe"?" and the safe books":""}. It arrives as a draft, and lines already there aren’t sent twice.`)) sendToZoho(g);
 }

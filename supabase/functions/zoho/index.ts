@@ -105,7 +105,7 @@ async function listAll(c: Conn, path: string, key: string[]): Promise<any[]> {
 const customersOf = async (c: Conn) => { for (const p of ["/customers", "/contacts"]) try { return await listAll(c, p, ["customers", "contacts"]); } catch (e) { if (!/invalid url/i.test((e as Error).message)) throw e; } return []; };
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
 
-type Form = { cats: string[]; projects: { id: string; name: string; customer: string }[]; paid: { id: string; name: string }[]; merchants: { id: string; name: string }[];
+type Form = { cats: { id: string; name: string }[]; projects: { id: string; name: string; customer: string }[]; paid: { id: string; name: string }[]; merchants: { id: string; name: string }[];
   tags: { id: string; name: string; must: boolean; options: { id: string; name: string }[] }[]; personal: { id: string; hint: string } | null; mustProject: boolean };
 const formCache = new Map<string, { at: number; form: Form }>();
 async function formOf(c: Conn): Promise<Form> {
@@ -115,7 +115,7 @@ async function formOf(c: Conn): Promise<Form> {
     listAll(c, "/projects", ["projects"]), zoho(c, "GET", "/expenses/editpage"), listAll(c, "/merchants", ["merchants"]).catch(() => [])]);
   const layout: any[] = page.page_layout ?? [], pf = layout.find((x) => x.data_type === "check_box" && /^personal/i.test(str(x.label)) && x.is_enabled !== false);
   const form: Form = {
-    cats: cats.filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => str(x.category_name || x.account_name)).filter(Boolean),
+    cats: cats.filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => ({ id: str(x.category_id ?? x.account_id), name: str(x.category_name || x.account_name) })).filter((x) => x.id && x.name),
     projects: projects.filter((x) => !/^inactive$/i.test(str(x.status))).map((x) => ({ id: str(x.project_id), name: str(x.project_name), customer: str(x.customer_id) })),
     paid: (page.paidthrough_accounts_list ?? []).map((x: any) => ({ id: str(x.account_id ?? x.paid_through_account_id), name: str(x.account_name) })).filter((x: any) => x.id && x.name),
     merchants: merchants.filter((x) => !x.is_blocked).map((x) => ({ id: str(x.merchant_id), name: str(x.merchant_name) })).filter((x) => x.name),
@@ -130,7 +130,7 @@ const isFund = (n: string) => /^fund\b/i.test(n);
 /* What the app needs for its own form. Names only; staff don't get the list of accounts. */
 async function formNames(m: Member) {
   const f = await formOf(await getConn(m.org_id)), books = m.role === "admin" || m.role === "bookkeeper", fund = f.tags.find((x) => isFund(x.name)), tag = f.tags.find((x) => !isFund(x.name) && x.options.length);
-  return { categories: f.cats, projects: f.projects.map((x) => x.name), funds: fund ? fund.options.map((x) => x.name) : [], tag: tag ? { name: tag.name.replace(/\s*\(.*$/, "") || "Tag", options: tag.options.map((x) => x.name) } : null,
+  return { categories: f.cats.map((x) => x.name), projects: f.projects.map((x) => x.name), funds: fund ? fund.options.map((x) => x.name) : [], tag: tag ? { name: tag.name.replace(/\s*\(.*$/, "") || "Tag", options: tag.options.map((x) => x.name) } : null,
     paid: books ? f.paid.map((x) => x.name) : [], merchants: f.merchants.map((x) => x.name), personal: f.personal ? { hint: f.personal.hint } : null };
 }
 /* The Zoho side of project, fund, tag, paid through, merchant and the personal tick for one line. */
@@ -148,16 +148,10 @@ function formPart(f: Form, l: Line) {
 async function lookups(c: Conn) {
   const warnings: string[] = [];
   const safe = async (label: string, f: () => Promise<any[]>) => { try { return await f(); } catch (e) { warnings.push(`Couldn't read ${label} from Zoho (${(e as Error).message}).`); return []; } };
-  const cats = (await safe("categories", () => listAll(c, "/expensecategories", ["expense_categories", "categories"])))
-    .filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => ({ id: String(x.category_id), name: String(x.category_name) }));
   let curs = await safe("currencies", () => listAll(c, "/settings/currencies", ["currencies"]));
   if (!curs.length) curs = await safe("currencies", () => listAll(c, "/currencies", ["currencies"]));
   const currencies = curs.map((x) => ({ id: String(x.currency_id), code: String(x.currency_code) }));
-  const customers = (await safe("customers", () => customersOf(c)))
-    .map((x) => ({ id: String(x.customer_id ?? x.contact_id), name: String(x.customer_name ?? x.contact_name ?? x.display_name ?? "") }));
-  const projects = (await safe("projects", () => listAll(c, "/projects", ["projects"])))
-    .map((x) => ({ id: String(x.project_id), name: String(x.project_name) }));
-  return { cats, currencies, customers, projects, warnings };
+  return { currencies, warnings };
 }
 
 // ---------- actions ----------
@@ -180,7 +174,7 @@ async function send(m: Member, b: any) {
   const problems: string[] = [], warnings = [...L.warnings];
   const resolved = lines.map((l) => {
     const cur = L.currencies.find((x) => norm(x.code) === norm(l.currency));
-    const cat = l.category ? byName(L.cats, l.category) : undefined;
+    const cat = l.category ? byName(F.cats, l.category) : undefined;
     if (!cur) problems.push(`${l.currency} isn't a currency in your Zoho organisation (Zoho → Settings → Currencies).`);
     if (!l.category) problems.push(`${l.ref} “${l.desc}” has no category.`);
     else if (!cat) problems.push(`Category “${l.category}” (${l.ref}) doesn't match any Zoho category.`);
@@ -188,7 +182,7 @@ async function send(m: Member, b: any) {
     return { l, cur, cat, part };
   });
   const uniq = [...new Set(problems)];
-  if (uniq.length) return { ok: false, problems: uniq, categories: L.cats.map((x) => x.name) };
+  if (uniq.length) return { ok: false, problems: uniq, categories: F.cats.map((x) => x.name) };
 
   // 2. The month's report (reuse it if it's still there)
   const ids = lines.map((l) => String(l.id));
@@ -373,9 +367,9 @@ async function fix(m: Member, b: any) {
   const own = await db("GET", `zoho_reports?select=report_id&org_id=${eq(m.org_id)}&location_id=${eq(loc)}&report_id=${eq(str(k[0].report_id))}`); if (!own?.length) throw new Fail("That line belongs to another location.", 403);
   const c = await getConn(m.org_id), st = norm((await zoho(c, "GET", `/expensereports/${k[0].report_id}`)).expense_report?.status);
   if (st && !["draft", "rejected", "recalled"].includes(st)) throw new Fail(`The Zoho report is ${st.replace(/_/g, " ")}. Recall it first, then fix the line.`);
-  const L = await lookups(c), cur = L.currencies.find((x) => norm(x.code) === norm(l.currency)), cat = L.cats.find((x) => norm(x.name) === norm(l.category));
+  const L = await lookups(c), F = await formOf(c), cur = L.currencies.find((x) => norm(x.code) === norm(l.currency)), cat = F.cats.find((x) => norm(x.name) === norm(l.category));
   if (!cur) throw new Fail(`${l.currency} isn't a currency in Zoho.`); if (!cat) throw new Fail(`“${l.category || "No category"}” doesn't match a Zoho category.`);
-  const part = formPart(await formOf(c), l); if (part.problems.length) throw new Fail(part.problems[0]);
+  const part = formPart(F, l); if (part.problems.length) throw new Fail(part.problems[0]);
   const x = (await zoho(c, "GET", `/expenses/${k[0].expense_id}`)).expense ?? {}, item = (x.line_items ?? [])[0]; if ((x.line_items ?? []).length > 1) throw new Fail("That Zoho expense was split into several items. Change it in Zoho.");
   await zoho(c, "PUT", `/expenses/${k[0].expense_id}`, { date: l.date, currency_id: cur.id, exchange_rate: l.currency === "USD" ? 1 : Number(l.rate), is_reimbursable: !!l.reimb, reference_number: l.ref, ...part.head,
     line_items: [{ ...(item?.line_item_id ? { line_item_id: item.line_item_id } : {}), category_id: cat.id, tags: part.tags, amount: Math.abs(Number(l.amount)), description: [l.desc, l.merchant && `(${l.merchant})`].filter(Boolean).join(" ") }] });
@@ -496,9 +490,8 @@ Deno.serve(async (req) => {
         return json(out);
       }
       case "lookup": {
-        const L = await lookups(await getConn(m.org_id));
-        return json({ categories: L.cats.map((x) => x.name), currencies: L.currencies.map((x) => x.code),
-          customers: L.customers.map((x) => x.name), projects: L.projects.map((x) => x.name), warnings: L.warnings });
+        const c = await getConn(m.org_id), F = await formOf(c), L = await lookups(c);   // the same list the pick lists and the sending use
+        return json({ categories: F.cats.map((x) => x.name), currencies: L.currencies.map((x) => x.code), projects: F.projects.map((x) => x.name), warnings: L.warnings });
       }
       case "send": return json(await send(m, b));
       case "overview": return json(await overview(m));
