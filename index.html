@@ -2213,7 +2213,7 @@ function renderBooks(){
   $("#bk-title").textContent=monthLabel(m)+", in US dollars";
   renderSourceSelect($("#bk-source"),S.books.source||"");
   if(!$("#bk-rates").contains(document.activeElement)) $("#bk-rates").innerHTML=localCurs().map(c=>{ const x=rateFor(m,c), own=x.rate&&!x.from, z=zohoRate(m,c);
-    return `<label class="f rate-box">${c} for $1 this month<input type="text" inputmode="decimal" data-rate="${c}" value="${own?fmtRate(x.rate):""}" placeholder="${x.rate?`${fmtRate(x.rate)} (${rateFrom(x)})`:"enter the rate"}">${own&&z?`<span class="hint">${z===x.rate?"Same as Zoho":`Zoho has ${fmtRate(z)}. <button class="link" data-zrate="${c}">Use Zoho’s</button>`}</span>`:""}</label>`; }).join("")||`<span class="hint">US dollars only. Add local currencies in Settings.</span>`;
+    return `<label class="f rate-box">${c} for $1 this month<input type="text" inputmode="decimal" data-rate="${c}" value="${own?fmtRate(x.rate):""}" placeholder="${x.rate?`${fmtRate(x.rate)} (${rateFrom(x)})`:"enter the rate"}">${own&&z?`<span class="hint">${z===x.rate?"Same as Zoho":`Zoho has ${fmtRate(z)}. <button class="lnk" data-zrate="${c}">Use Zoho’s</button>`}</span>`:""}</label>`; }).join("")||`<span class="hint">US dollars only. Add local currencies in Settings.</span>`;
   const u=monthBooks(m), first=startMonth();
   // opening
   const op=$("#bk-opening");
