@@ -44,7 +44,7 @@ services:
     working_dir: /zippy
     command: node --experimental-transform-types --no-warnings server/app/server.mjs
     depends_on: [auth, rest]
-    environment: { SITE_URL: "https://${DOMAIN}", JWT_SECRET: "${JWT_SECRET}", REST_URL: "http://rest:3000", AUTH_URL: "http://auth:9999", PHOTO_DIR: /photos, ZOHO_CLIENT_ID: "${ZOHO_CLIENT_ID:-}", ZOHO_CLIENT_SECRET: "${ZOHO_CLIENT_SECRET:-}" }
+    environment: { SITE_URL: "https://${DOMAIN}", JWT_SECRET: "${JWT_SECRET}", REST_URL: "http://rest:3000", AUTH_URL: "http://auth:9999", PHOTO_DIR: /photos, ZOHO_CLIENT_ID: "${ZOHO_CLIENT_ID:-}", ZOHO_CLIENT_SECRET: "${ZOHO_CLIENT_SECRET:-}", GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}", GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}" }
     volumes: ["../index.html:/zippy/index.html:ro", "../supabase:/zippy/supabase:ro", "../server/app:/zippy/server/app:ro", "../server/public:/zippy/server/public:ro", "../data/photos:/photos"]
   caddy:
     <<: *common

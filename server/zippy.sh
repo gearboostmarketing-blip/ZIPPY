@@ -35,6 +35,9 @@ case "${1:-help}" in
   zoho)    # save the Zoho app's keys
     read -rp "Zoho Client ID: " i; read -rsp "Zoho Client Secret (nothing shows as you paste): " s; echo; [[ "$i$s" =~ ^[A-Za-z0-9._-]+$ ]] || die "Those don't look right."
     sed -i "s|^ZOHO_CLIENT_ID=.*|ZOHO_CLIENT_ID=$i|; s|^ZOHO_CLIENT_SECRET=.*|ZOHO_CLIENT_SECRET=$s|" "$ENVF"; dc up -d app; health ;;
+  google)  # save the Google app's keys, so ZIPPY can send email
+    read -rp "Google Client ID: " i; read -rsp "Google Client Secret (nothing shows as you paste): " s; echo; [[ "$i" == *.apps.googleusercontent.com && "$i$s" =~ ^[A-Za-z0-9._-]+$ && -n "$s" ]] || die "Those don't look right. Nothing was changed."
+    sed -i '/^GOOGLE_CLIENT_/d' "$ENVF"; printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$i" "$s" >> "$ENVF"; dc up -d app; health ;;
   password) # password <email>: set a new password for someone
     E="${2:?Give their email}"; read -rsp "New password, 8 characters or more (nothing shows): " p; echo; [ ${#p} -ge 8 ] || die "Too short."
     N="$(printf '%s' "$p" | dc exec -T db bash -c 'IFS= read -r p || true; psql -U postgres -d zippy -X -qAt -v e="$0" -v p="$p" <<<"with u as (update auth.users set encrypted_password=extensions.crypt(:'"'p'"',extensions.gen_salt('"'bf'"',10)), updated_at=now() where lower(email)=lower(:'"'e'"') returning id) select count(*) from u"' "$E")"
@@ -42,5 +45,5 @@ case "${1:-help}" in
   backup)  dc up -d backup; dc exec -T backup bash /nightly.sh once ;;
   status)  dc ps; echo; df -h / | tail -1; free -h | head -2; ls -lt ../data/backups 2>/dev/null | head -4 ;;
   logs)    dc logs --tail 80 "${2:-app}" ;;
-  *) echo "Commands: setup <address> | move | update | zoho | password <email> | backup | status | logs [app|auth|rest|db|caddy|backup]" ;;
+  *) echo "Commands: setup <address> | move | update | zoho | google | password <email> | backup | status | logs [app|auth|rest|db|caddy|backup]" ;;
 esac

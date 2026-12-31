@@ -22,3 +22,10 @@ Never run `00` to `03` on the live Supabase project: ZIPPY v2.7 does not know th
 - Organisation > locality > location. A person with no locality sees the whole organisation.
 - Bookkeepers can do what admins do, except change a saved amount, currency, type, date, count, rate or starting cash; delete or restore a line; make or change an admin.
 - `history` keeps every add, change and delete with who, when, before and after. It cannot be edited.
+
+## Email
+Reminders and Zoho changes go out through one Google account (Gmail's own API; DigitalOcean blocks ordinary mail ports). Everything is off until a person turns it on under Settings, Emails.
+1. In the Google Cloud project: turn on the Gmail API, and add `https://<address>/functions/v1/mail/callback` to the web client's authorised redirect addresses.
+2. `./server/zippy.sh google` and paste the client ID and secret.
+3. In ZIPPY: Settings, Emails, Connect Google.
+The sender checks every 15 minutes (`server/app/mail.mjs`). Zoho is read at most about once an hour for it.

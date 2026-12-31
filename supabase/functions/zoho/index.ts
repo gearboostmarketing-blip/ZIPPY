@@ -128,10 +128,24 @@ async function formOf(c: Conn): Promise<Form> {
 }
 const isFund = (n: string) => /^fund\b/i.test(n);
 /* What the app needs for its own form. Names only; staff don't get the list of accounts. */
+/* Zoho's dated exchange rates for the currencies this organisation uses: { IQD: [["2026-10-14", 1650], ...] }, newest first, as units for one US dollar. */
+const rateCache = new Map<string, { at: number; rates: Record<string, [string, number][]> }>();
+/* Zoho keeps six decimals of "dollars for one dinar", so 1,650 comes back as 1,650.17. Take the roundest number that gives exactly what Zoho holds. */
+const perUsd = (r: number) => { for (const s of [100, 50, 10, 5, 1]) { const v = Math.round(1 / r / s) * s; if (v && Math.abs(Number((1 / v).toFixed(6)) - r) < 1e-9) return v; } return Number((1 / r).toPrecision(6)); };
+async function ratesOf(org: string, c: Conn) {
+  const hit = rateCache.get(org); if (hit && Date.now() - hit.at < 3600_000) return hit.rates;
+  const st = (await db("GET", `orgs?select=settings&id=${eq(org)}`))[0]?.settings ?? {}, want = new Set(String(st.currencies ?? "IQD").toUpperCase().match(/[A-Z]{3}/g) ?? []), rates: Record<string, [string, number][]> = {};
+  const curs = await listAll(c, "/settings/currencies", ["currencies"]); if (str(curs.find((x) => x.is_base_currency)?.currency_code) !== "USD") return {};   // ZIPPY keeps its books in US dollars
+  await Promise.all(curs.filter((x) => want.has(str(x.currency_code)) && !x.is_base_currency).slice(0, 5).map(async (x) => {
+    const list = ((await zoho(c, "GET", `/settings/currencies/${x.currency_id}/exchangerates`)).exchange_rates ?? []).filter((r: any) => Number(r.rate) > 0).map((r: any) => [str(r.effective_date), perUsd(Number(r.rate))] as [string, number]);
+    rates[str(x.currency_code)] = list.sort((a: any, b: any) => b[0].localeCompare(a[0]));
+  }));
+  rateCache.set(org, { at: Date.now(), rates }); return rates;
+}
 async function formNames(m: Member) {
-  const f = await formOf(await getConn(m.org_id)), books = m.role === "admin" || m.role === "bookkeeper", fund = f.tags.find((x) => isFund(x.name)), tag = f.tags.find((x) => !isFund(x.name) && x.options.length);
+  const c = await getConn(m.org_id), f = await formOf(c), rates = await ratesOf(m.org_id, c).catch(() => null), books = m.role === "admin" || m.role === "bookkeeper", fund = f.tags.find((x) => isFund(x.name)), tag = f.tags.find((x) => !isFund(x.name) && x.options.length);
   return { categories: f.cats.map((x) => x.name), projects: f.projects.map((x) => x.name), funds: fund ? fund.options.map((x) => x.name) : [], tag: tag ? { name: tag.name.replace(/\s*\(.*$/, "") || "Tag", options: tag.options.map((x) => x.name) } : null,
-    paid: books ? f.paid.map((x) => x.name) : [], merchants: f.merchants.map((x) => x.name), personal: f.personal ? { hint: f.personal.hint } : null };
+    paid: books ? f.paid.map((x) => x.name) : [], merchants: f.merchants.map((x) => x.name), personal: f.personal ? { hint: f.personal.hint } : null, rates };
 }
 /* The Zoho side of project, fund, tag, paid through, merchant and the personal tick for one line. */
 function formPart(f: Form, l: Line) {
@@ -258,22 +272,6 @@ async function compare(m: Member, b: any) {
 }
 
 // Read-only list of the reports in Zoho. Admins see all the connected login can see; bookkeepers only what ZIPPY sent for their locations.
-async function overview(m: Member) {
-  if (!["admin", "bookkeeper"].includes(m.role)) throw new Fail("Only admins and bookkeepers can see Zoho reports.", 403);
-  let mine = await db("GET", `zoho_reports?select=report_id,location_id&org_id=${eq(m.org_id)}`);
-  if (m.role !== "admin") {
-    const locs = new Set((await db("GET", `member_locations?select=location_id&member_id=${eq(m.id)}`)).map((x: any) => x.location_id));
-    mine = mine.filter((x: any) => locs.has(x.location_id));
-  }
-  const ids = new Set(mine.map((x: any) => String(x.report_id)));
-  const n = (v: unknown) => (v === undefined || v === null || v === "" || !isFinite(Number(v)) ? null : Number(v));
-  const all = await listAll(await getConn(m.org_id), "/expensereports", ["expense_reports"]);
-  return { reports: all.filter((x) => m.role === "admin" || ids.has(String(x.report_id))).map((x) => ({ id: String(x.report_id), name: String(x.report_name ?? ""), zippy: ids.has(String(x.report_id)),
-    status: String(x.status ?? ""), start: x.start_date ?? "", end: x.end_date ?? "", total: n(x.total), reimbursable: n(x.reimbursable_total), submitted: x.submitted_date ?? "", approved: x.approved_date ?? "",
-    reimbursed: x.reimbursement_date ?? "", approver: String(x.approver_name ?? ""), comments: n(x.comments_count) ?? 0, policy: !!x.policy_violated, uncategorized: n(x.uncategorized_expense_count) ?? 0 }))
-    .sort((a, b) => String(b.start).localeCompare(String(a.start))) };
-}
-
 // ---------- the whole picture: everything Zoho lets this login read ----------
 const num0 = (v: unknown) => (v === undefined || v === null || v === "" || !isFinite(Number(v)) ? null : Number(v));
 const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -304,6 +302,30 @@ async function myReports(m: Member): Promise<any[]> {
   const locs = new Set((await db("GET", `member_locations?select=location_id&member_id=${eq(m.id)}`)).map((x: any) => x.location_id));
   return mine.filter((x: any) => locs.has(x.location_id));
 }
+/* Advances and personal reports straight from Zoho, matched to people in ZIPPY by name. Zoho's figures are never changed or copied into the books. */
+const ADV_KEYS = ["advances", "advance_payments"];   // Zoho's own docs say advance_payments; it answers with advances
+const slimAdvance = (x: any) => ({ id: str(x.advance_payment_id), who: str(x.user_name), date: str(x.date || x.payment_date), amount: num0(x.amount) ?? 0, currency: str(x.currency_code), usd: num0(x.bcy_amount) ?? (str(x.currency_code) === "USD" ? num0(x.amount) : null) ?? 0,
+  status: str(x.advance_status || x.status), ref: str(x.reference_number), note: str(x.notes || x.description), account: str(x.account_name), report_id: str(x.report_id), report: str(x.report_name || x.report_number) });
+const advCache = new Map<string, { at: number; advances: any[]; reports: any[] }>();
+async function advData(org: string, age: number) {
+  let hit = advCache.get(org);
+  if (!hit || Date.now() - hit.at > age) {
+    const c = await getConn(org); await tokenFor(c);
+    const [a, r] = await Promise.all([listAll(c, "/advancepayments", ADV_KEYS), listAll(c, "/expensereports", ["expense_reports"])]);
+    hit = { at: Date.now(), advances: a.map(slimAdvance).filter((x) => !/draft|reject|void|cancel/i.test(x.status)),
+      reports: r.map((x) => ({ id: str(x.report_id), who: str(x.submitter_name || x.user_name || x.created_by_name), name: str(x.report_name), month: str(x.start_date).slice(0, 7), status: str(x.status), spent: num0(x.reimbursable_total) ?? 0, paid_on: str(x.reimbursement_date) })) };
+    advCache.set(org, hit);
+  }
+  return hit;
+}
+(globalThis as any).zippyAdvances = (org: string, age = 3_000_000) => advData(org, age).catch((e) => { if (e instanceof Fail) return null; throw e; });   // for the hourly look by ZIPPY's own server
+async function advancesOf(m: Member, b: any) {
+  const hit = await advData(m.org_id, b.fresh ? 15_000 : 300_000);
+  const people = await db("GET", `members?select=id,name&org_id=${eq(m.org_id)}`), pid = (w: string) => { const f = people.filter((p: any) => norm(p.name) === norm(w)); return f.length === 1 ? f[0].id : null; };
+  const used = new Set(hit.advances.map((x) => x.report_id)), all = m.role === "admin" || m.role === "bookkeeper", mine = (x: any) => all || x.pid === m.id;   // staff see only their own
+  return { ok: true, at: new Date(hit.at).toISOString(), advances: hit.advances.map((x) => ({ ...x, pid: pid(x.who) })).filter(mine),
+    reports: hit.reports.filter((x) => x.spent > 0 || used.has(x.id)).map((x) => ({ ...x, pid: pid(x.who) })).filter(mine) };
+}
 async function everything(m: Member) {
   const known = await myReports(m), c = await getConn(m.org_id), all = m.role === "admin", missing: { what: string; why: string }[] = [];
   const get = async (what: string, f: () => Promise<any[]>) => { try { return await f(); } catch (e) { if (e instanceof Fail) throw e; missing.push({ what, why: (e as Error).message }); return []; } };
@@ -312,7 +334,7 @@ async function everything(m: Member) {
     get("reports", () => listAll(c, "/expensereports", ["expense_reports"])), get("expenses", () => listAll(c, "/expenses", ["expenses"])),
     get("categories", () => listAll(c, "/expensecategories", ["expense_accounts", "expense_categories", "categories"])), get("currencies", () => listAll(c, "/settings/currencies", ["currencies"])),
     get("customers", () => customersOf(c)), get("projects", () => listAll(c, "/projects", ["projects"]))]);
-  const [advances, trips, users] = all ? await Promise.all([get("advances", () => listAll(c, "/advancepayments", ["advance_payments"])), get("trips", () => listAll(c, "/trips", ["trips"])), get("people", () => listAll(c, "/users", ["users"]))]) : [[], [], []];
+  const [advances, trips, users] = all ? await Promise.all([get("advances", () => listAll(c, "/advancepayments", ADV_KEYS)), get("trips", () => listAll(c, "/trips", ["trips"])), get("people", () => listAll(c, "/users", ["users"]))]) : [[], [], []];
   // The reports ZIPPY sent, in full: only a report's own page gives every line with its category.
   const ids = new Set(known.map((x) => str(x.report_id))), detail: any[] = [], queue = [...known].sort((a, b) => str(b.month).localeCompare(str(a.month))).slice(0, 48);
   await Promise.all([0, 1, 2].map(async () => { for (let k = queue.shift(); k; k = queue.shift()) {
@@ -326,7 +348,7 @@ async function everything(m: Member) {
     expenses: expenses.filter(mineOnly).map(slimExpense).sort((a, b) => b.date.localeCompare(a.date)),
     categories: cats.filter((x) => x.is_enabled !== false && x.status !== "inactive").map((x) => str(x.category_name || x.account_name)).filter(Boolean), currencies: curs.map((x) => ({ code: str(x.currency_code), rate: num0(x.exchange_rate), base: !!x.is_base_currency })),
     customers: customers.map((x) => str(x.customer_name ?? x.contact_name ?? x.display_name)), projects: projects.map((x) => str(x.project_name)),
-    advances: advances.map((x) => ({ date: str(x.date), who: str(x.user_name), amount: num0(x.amount), currency: str(x.currency_code), status: str(x.status), ref: str(x.reference_number), report: str(x.report_name || x.report_number), note: str(x.notes || x.description) })),
+    advances: advances.map(slimAdvance),
     trips: trips.map((x) => ({ name: str(x.trip_name || x.trip_number), who: str(x.user_name || x.created_by_name), start: str(x.start_date), end: str(x.end_date), status: str(x.status), why: str(x.business_purpose) })),
     users: users.map((x) => ({ name: str(x.name), email: str(x.email), role: str(x.user_role), status: str(x.status), approver: str(x.approves_to_name || x.default_approver_name) })) };
 }
@@ -481,6 +503,7 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
       case "form": return json(await formNames(m));   // names only, so anyone signed in may ask
+      case "advances": return json(await advancesOf(m, b));
       case "peek": {   // admin, read only: how this organisation's expense form is set up
         needAdmin(m); const c = await getConn(m.org_id), out: Record<string, unknown> = {}; await tokenFor(c);
         for (const p of (Array.isArray(b.paths) ? b.paths : []).slice(0, 12).map(String)) {
@@ -494,7 +517,6 @@ Deno.serve(async (req) => {
         return json({ categories: F.cats.map((x) => x.name), currencies: L.currencies.map((x) => x.code), projects: F.projects.map((x) => x.name), warnings: L.warnings });
       }
       case "send": return json(await send(m, b));
-      case "overview": return json(await overview(m));
       case "compare": return json(await compare(m, b));
       case "everything": return json(await everything(m));
       case "history": return json(await history(m, b));

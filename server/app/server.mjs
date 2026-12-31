@@ -1,5 +1,5 @@
 // ZIPPY's own small server: the app itself, receipt photos, and the Zoho connection. Logins and data have their own services behind Caddy.
-import http from "node:http"; import fs from "node:fs"; import fsp from "node:fs/promises"; import path from "node:path"; import crypto from "node:crypto"; import { fileURLToPath, pathToFileURL } from "node:url";
+import { mailer } from "./mail.mjs"; import http from "node:http"; import fs from "node:fs"; import fsp from "node:fs/promises"; import path from "node:path"; import crypto from "node:crypto"; import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "../.."), env = process.env;
 const need = (k) => { if (!env[k]) { console.error("Missing setting: " + k); process.exit(1); } return env[k]; };
 const SITE = need("SITE_URL").replace(/\/$/, ""), SECRET = need("JWT_SECRET"), REST = need("REST_URL"), AUTH = need("AUTH_URL"), PHOTOS = path.resolve(need("PHOTO_DIR")), PORT = +(env.PORT || 8080);
@@ -39,6 +39,7 @@ globalThis.fetch = async (u, o) => { u = String(u);
   const s = SITE + "/storage/v1/object/receipts/"; if (u.startsWith(s)) { const p = decodeURIComponent(u.slice(s.length)); if (!PHOTO.test(p)) return new Response("", { status: 400 }); try { return new Response(await fsp.readFile(path.join(PHOTOS, p)), { headers: { "Content-Type": p.endsWith("png") ? "image/png" : "image/jpeg" } }); } catch { return new Response("", { status: 404 }); } }
   return realFetch(u, o); };
 await import(pathToFileURL(path.join(ROOT, "supabase/functions/zoho/index.ts")).href);
+const mail = mailer({ SITE, REST, AUTH, service, env, fetch: realFetch, zohoData: (org) => globalThis.zippyAdvances(org, env.GOOGLE_TEST_URL ? 0 : undefined), body, json, fail });
 async function runZoho(req, res, url) {
   const d = req.method === "GET" ? undefined : await body(req, 16e6), r = await zoho(new Request(SITE + url.pathname + url.search, { method: req.method, headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => ["authorization", "apikey", "content-type"].includes(k))), body: d }));
   res.writeHead(r.status, { ...Object.fromEntries(r.headers), "Cache-Control": "no-store" }); res.end(Buffer.from(await r.arrayBuffer()));
@@ -52,6 +53,7 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith("/storage/v1/")) return await photo(req, res, url);
     if (/^\/functions\/v1\/zoho(\/callback)?$/.test(url.pathname)) return await runZoho(req, res, url);
+    if (/^\/functions\/v1\/mail(\/callback)?$/.test(url.pathname)) return await mail.handle(req, res, url);
     if (req.method !== "GET" && req.method !== "HEAD") throw fail(404, "Not found");
     if (url.pathname === "/health") { const r = await realFetch(REST + "/", { method: "HEAD" }).catch(() => null), a = await realFetch(AUTH + "/health").catch(() => null); const ok = !!(r && r.status < 500 && a && a.ok); return json(res, ok ? 200 : 503, { ok, version }); }
     if (url.pathname === "/" || url.pathname === "/index.html") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" }); return res.end(page); }
